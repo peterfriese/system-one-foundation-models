@@ -4,7 +4,7 @@ import CoreGraphics
 import UniformTypeIdentifiers
 import FoundationModels
 import SystemOneCore
-@testable import OpenAIFoundationModels
+@testable import OpenAIDecisionsFoundationModels
 
 // MARK: - Test @Generable Schemas
 
@@ -33,20 +33,20 @@ struct ExpenseAuditDecision: Sendable {
 @Suite("OpenAI Decisions Language Model Tests")
 struct OpenAIDecisionsLanguageModelTests {
 
-    @Test("OpenAIDecisionsLanguageModel and OpenAILanguageModel typealias advertise guidedGeneration and vision")
+    @Test("OpenAIDecisionsLanguageModel advertises guidedGeneration and vision")
     func testCapabilities() {
-        let model: OpenAILanguageModel = OpenAIDecisionsLanguageModel(backend: MockOpenAIDecisionsBackend())
+        let model = OpenAIDecisionsLanguageModel(backend: MockOpenAIDecisionsBackend())
         #expect(model.capabilities.contains(.guidedGeneration))
         #expect(model.capabilities.contains(.vision))
 
         let proxyURL = URL(string: "https://us-central1-myapp.cloudfunctions.net/openAIProxy")!
-        let proxyModel1 = OpenAILanguageModel(
+        let proxyModel1 = OpenAIDecisionsLanguageModel(
             proxyEndpoint: proxyURL,
             credential: .appCheck { "token-1" }
         )
         #expect(proxyModel1.executorConfiguration.endpoint.url == proxyURL)
 
-        let proxyModel2 = OpenAILanguageModel(proxyEndpoint: proxyURL) { request in
+        let proxyModel2 = OpenAIDecisionsLanguageModel(proxyEndpoint: proxyURL) { request in
             request.setValue("token-2", forHTTPHeaderField: "X-Firebase-AppCheck")
         }
         #expect(proxyModel2.executorConfiguration.endpoint.url == proxyURL)

@@ -65,7 +65,7 @@ A prioritized 3-phase remediation plan is established at the end of this documen
   - **Status**: **DO NOT DELETE**.
   - **Clarification**: Prior audit drafts erroneously suggested deleting `CodingKeys` because `encode(to:)` uses a single-value container. However, `CodingKeys` is strictly required by `init(from decoder: Decoder)` at line 237 (`let container = try decoder.container(keyedBy: CodingKeys.self)`) to support decoding keyed image dictionary payloads.
 
-- **`Sources/OpenAIFoundationModels/OpenAIDecisionsHTTPBackend.swift:209-211`**
+- **`Sources/OpenAIDecisionsFoundationModels/OpenAIDecisionsHTTPBackend.swift:209-211`**
   - **Issue**: Active debug `print()` statements in shipping library code:
   ```swift
   print("⚠️ [OpenAIDecisionsHTTPBackend] JSON decoding error: \(error)")
@@ -136,7 +136,7 @@ A prioritized 3-phase remediation plan is established at the end of this documen
 - **Remediation**: Perform `$ref` resolution iteratively or recursively after unpacking `anyOf` variants.
 
 ### 3.3 Loss of Rubric Score Probability Distributions in OpenAI Decisions Adapter
-- **File & Lines**: `Sources/OpenAIFoundationModels/OpenAIDecisionsPayloadAdapter.swift:142`
+- **File & Lines**: `Sources/OpenAIDecisionsFoundationModels/OpenAIDecisionsPayloadAdapter.swift:142`
 - **Pattern**: When mapping OpenAI score probabilities to `SystemOneAnswer`:
   ```swift
   if let probsList = ans.probabilities {
@@ -343,7 +343,7 @@ The audit uncovered four flagrant violations of this directive:
 ### 5.1 Concurrency Deficiencies
 
 - **Data Race on `MockOpenAIDecisionsBackend.handler`**:
-  - **File & Lines**: `Sources/OpenAIFoundationModels/MockOpenAIDecisionsBackend.swift:27`
+  - **File & Lines**: `Sources/OpenAIDecisionsFoundationModels/MockOpenAIDecisionsBackend.swift:27`
   - **Issue**: `MockOpenAIDecisionsBackend` is marked `@unchecked Sendable`. While `_lastRequest` and `_evaluationCount` are synchronized via `NSLock`, `public var handler: (@Sendable (SystemOneRequest) async throws -> SystemOneResponse)?` is completely unsynchronized, permitting concurrent read/write data races.
   - **Remediation**: Protect `handler` access with `lock.withLock` or migrate the mock class to a Swift actor.
 

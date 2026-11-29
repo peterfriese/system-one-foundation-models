@@ -1,6 +1,6 @@
 import Testing
 import Foundation
-@testable import GeminiFoundationModels
+@testable import GeminiDecisionsFoundationModels
 
 @Suite("Google Gemini Decisions Wire DTO Tests")
 struct GeminiDecisionsWireDTOTests {

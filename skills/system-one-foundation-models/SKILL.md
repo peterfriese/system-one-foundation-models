@@ -106,14 +106,14 @@ let localEndpoint = ClefEndpoint.local(port: 8000, model: .clefFlash)
 let localModel = ClefLanguageModel(endpoint: localEndpoint)
 ```
 
-### Option E: OpenAI Decisions API (`OpenAIFoundationModels`)
-Connects to OpenAI's multimodal Decisions API (`POST https://api.openai.com/v1/decisions`, default model `"gpt-6-luna"`), supporting `OpenAILanguageModel` (`typealias` for `OpenAIDecisionsLanguageModel`) and optional enterprise multi-tenant headers (`OpenAI-Organization`, `OpenAI-Project`, `X-Client-Request-Id`):
+### Option E: OpenAI Decisions API (`OpenAIDecisionsFoundationModels`)
+Connects to OpenAI's multimodal Decisions API (`POST https://api.openai.com/v1/decisions`, default model `"gpt-6-luna"`), supporting `OpenAIDecisionsLanguageModel` and optional enterprise multi-tenant headers (`OpenAI-Organization`, `OpenAI-Project`, `X-Client-Request-Id`):
 
 ```swift
 import FoundationModels
-import OpenAIFoundationModels
+import OpenAIDecisionsFoundationModels
 
-let model = OpenAILanguageModel(
+let model = OpenAIDecisionsLanguageModel(
     apiKey: apiKey,
     organization: organizationID,
     project: projectID
@@ -121,14 +121,14 @@ let model = OpenAILanguageModel(
 let session = LanguageModelSession(model: model)
 ```
 
-### Option F: Google Gemini Decisions API (`GeminiFoundationModels`)
-Connects to Google's high-density multimodal Gemini Decisions API (`POST https://generativelanguage.googleapis.com/v1beta/decisions`, default model `"gemini-decision-1"`), supporting `GeminiLanguageModel` (`typealias` for `GeminiDecisionsLanguageModel`), up to 256K-token context, and up to 1,000 concurrent questions per forward pass:
+### Option F: Google Gemini Decisions API (`GeminiDecisionsFoundationModels`)
+Connects to Google's high-density multimodal Gemini Decisions API (`POST https://generativelanguage.googleapis.com/v1beta/decisions`, default model `"gemini-decision-1"`), supporting `GeminiDecisionsLanguageModel`, up to 256K-token context, and up to 1,000 concurrent questions per forward pass:
 
 ```swift
 import FoundationModels
-import GeminiFoundationModels
+import GeminiDecisionsFoundationModels
 
-let model = GeminiLanguageModel(apiKey: apiKey)
+let model = GeminiDecisionsLanguageModel(apiKey: apiKey)
 let session = LanguageModelSession(model: model)
 ```
 
@@ -151,7 +151,7 @@ let session = LanguageModelSession(model: model)
 
 ## 3. Multimodal Decision Evaluation
 
-Unlike autoregressive vision-language models that generate text captions or verbose descriptions, multimodal System One backends — **Cloudflare Clef (`ClefLanguageModel`)**, **OpenAI Decisions (`OpenAILanguageModel`)**, **Google Gemini Decisions (`GeminiLanguageModel`)**, and **`SystemOneLanguageModel(supportsVision: true)`** — evaluate contextual text + image attachments (`PNG`, `JPEG`, `WebP`) in a **single forward pass**, computing calibrated decision primitives with **zero output tokens** (`output_tokens: 0`).
+Unlike autoregressive vision-language models that generate text captions or verbose descriptions, multimodal System One backends — **Cloudflare Clef (`ClefLanguageModel`)**, **OpenAI Decisions (`OpenAIDecisionsLanguageModel`)**, **Google Gemini Decisions (`GeminiDecisionsLanguageModel`)**, and **`SystemOneLanguageModel(supportsVision: true)`** — evaluate contextual text + image attachments (`PNG`, `JPEG`, `WebP`) in a **single forward pass**, computing calibrated decision primitives with **zero output tokens** (`output_tokens: 0`).
 
 ### Passing Image Attachments via `Prompt`
 
@@ -159,10 +159,10 @@ Visual inputs are attached to standard Apple Foundation Models `Prompt` builder 
 
 ```swift
 import FoundationModels
-import GeminiFoundationModels // or ClefFoundationModels / OpenAIFoundationModels
+import GeminiDecisionsFoundationModels // or ClefFoundationModels / OpenAIDecisionsFoundationModels
 import CoreGraphics
 
-let session = LanguageModelSession(model: GeminiLanguageModel(apiKey: apiKey))
+let session = LanguageModelSession(model: GeminiDecisionsLanguageModel(apiKey: apiKey))
 
 // Attach CGImage or raw Data
 let prompt = Prompt {
@@ -322,7 +322,7 @@ Either run offline on-device via `LayaOnDevice`, or route client requests throug
 import Foundation
 import FirebaseCore
 import FirebaseAppCheck
-import GeminiFoundationModels // or OpenAIFoundationModels / ClefFoundationModels / LayaFoundationModels / JevFoundationModels
+import GeminiDecisionsFoundationModels // or OpenAIDecisionsFoundationModels / ClefFoundationModels / LayaFoundationModels / JevFoundationModels
 import SystemOneCore
 
 let proxyBaseURL = URL(string: "https://us-central1-your-project.cloudfunctions.net")!
@@ -340,7 +340,7 @@ let appCheck = ProxyCredential.appCheck {
 }
 
 // Pattern A: Provider Passthrough Proxy (available on Gemini, OpenAI, Clef, Laya, and Jev models)
-let gemini = GeminiLanguageModel(
+let gemini = GeminiDecisionsLanguageModel(
     proxyEndpoint: proxyBaseURL.appending(path: "geminiDecisions"),
     credential: appCheck
 )
@@ -426,8 +426,8 @@ In contrast, local runners (Docker Model Runner, MLX, `laya-serve`) return raw `
 | `Laya` | Model Boundary | `LayaOnDevice`, Core ML engine, Apple Neural Engine | Offline mobile, air-gapped apps |
 | `LayaServe` | Model Boundary | `LayaFoundationModels`, local/remote HTTP client | Self-hosted daemons, private VPCs |
 | `Clef` | Model Boundary | `ClefFoundationModels`, Cloudflare Workers AI, AI Gateway & local Clef runners | Multimodal vision & mobile camera inspection |
-| `OpenAI` | Model Boundary | `OpenAIFoundationModels`, OpenAI Decisions API client (`gpt-6-luna`) | Enterprise & multimodal cloud decisions |
-| `Gemini` | Model Boundary | `GeminiFoundationModels`, Google Gemini Decisions API client (`gemini-decision-1`) | High-context (256K) & multimodal cloud decisions |
+| `OpenAI` | Model Boundary | `OpenAIDecisionsFoundationModels`, OpenAI Decisions API client (`gpt-6-luna`) | Enterprise & multimodal cloud decisions |
+| `Gemini` | Model Boundary | `GeminiDecisionsFoundationModels`, Google Gemini Decisions API client (`gemini-decision-1`) | High-context (256K) & multimodal cloud decisions |
 | `OnDevice` | Persona / Shorthand | Enables `["Laya"]` | Zero-network mobile applications |
 | `Remote` | Persona / Shorthand | Enables `["Jev", "LayaServe", "Clef", "OpenAI", "Gemini"]` | Client/server apps using networked models |
 | `All` | Persona / Shorthand | Enables `["Jev", "Laya", "LayaServe", "Clef", "OpenAI", "Gemini"]` | Multi-backend apps (e.g. MailTriageApp) |
@@ -482,8 +482,8 @@ struct TriageWorkflowTests {
             )
         }
 
-        // Works identically with GeminiLanguageModel(backend: MockGeminiDecisionsBackend(...))
-        // or OpenAILanguageModel(backend: MockOpenAIDecisionsBackend(...))
+        // Works identically with GeminiDecisionsLanguageModel(backend: MockGeminiDecisionsBackend(...))
+        // or OpenAIDecisionsLanguageModel(backend: MockOpenAIDecisionsBackend(...))
         let model = SystemOneLanguageModel(backend: mockBackend)
         let session = LanguageModelSession(model: model)
 

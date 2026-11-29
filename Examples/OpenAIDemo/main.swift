@@ -1,7 +1,7 @@
 import Foundation
 import FoundationModels
 import SystemOneCore
-import OpenAIFoundationModels
+import OpenAIDecisionsFoundationModels
 
 // MARK: - @Generable Decision Schema
 

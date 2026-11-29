@@ -5,8 +5,8 @@ import SystemOneCore
 import LayaFoundationModels
 import JevFoundationModels
 import ClefFoundationModels
-import OpenAIFoundationModels
-import GeminiFoundationModels
+import OpenAIDecisionsFoundationModels
+import GeminiDecisionsFoundationModels
 import LayaOnDevice
 import FactoryKit
 

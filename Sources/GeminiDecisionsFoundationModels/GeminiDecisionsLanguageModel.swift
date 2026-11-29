@@ -3,9 +3,6 @@ import FoundationModels
 import UniformTypeIdentifiers
 @_exported import SystemOneCore
 
-/// Ergonomic shorthand alias for `GeminiDecisionsLanguageModel`.
-public typealias GeminiLanguageModel = GeminiDecisionsLanguageModel
-
 /// An Apple Foundation Models provider for the Google Gemini Decisions API (`gemini-decision-1`).
 ///
 /// See tech-notes/0018-gemini-decisions-api-architecture.md

@@ -4,7 +4,7 @@
 - **Date**: 2026-11-11
 - **Author**: Senior Architect Agent
 - **PRD Reference**: `docs/prd/PRD-2026-11-11-gemini-decisions-models.md`
-- **Target Modules**: `SystemOneCore`, `GeminiFoundationModels`, `SystemOneFoundationModels`
+- **Target Modules**: `SystemOneCore`, `GeminiDecisionsFoundationModels`, `SystemOneFoundationModels`
 - **Target Release**: SystemOneFoundationModels 1.4.0 (iOS 27.0+, macOS 27.0+, visionOS 27.0+)
 
 ---
@@ -45,7 +45,7 @@ Integrating Google's Gemini Decisions API (`gemini-decision-1`) introduces sever
 1. **Wire Format & Flexible Answer Normalization**: While Gemini Decisions shares dictionary-keyed `questions` and `answers` with TypeSafe System One primitives, Google's wire format supports both `"input"` and `"state"` keys, returns usage telemetry in either `"usage"` (`input_tokens`, `output_tokens`, `total_input_tokens`, `total_output_tokens`) or Gemini's standard `"usageMetadata"` (`promptTokenCount`, `candidatesTokenCount`), and may emit boolean probabilities under `"noul"` or `"probability"`, categorical selections under `"choice"` or `"selected"`, and safety blocks via `"refusal"` or `finishReason: "SAFETY"`.
 2. **Multimodal Typed `input` Array Serialization**: Unlike OpenAI Decisions or Cloudflare Clef (which expect RFC 2397 `data:<mime>;base64,...` Data URL strings) and unlike conversational `generateContent` endpoints (which use `[{"role": "user", "parts": [...]}]`), Google's `/v1beta/decisions` endpoint requires a `"type"` parameter on each element of the `input` array (`"text"`, `"image"`, `"audio"`, `"document"`, `"video"`) and requires stripping the RFC 2397 prefix to serialize the raw Base64 payload and MIME type inside `{"type": "image", "mime_type": "...", "data": "..."}` items when images are attached, while preserving lightweight plain-string `"input": "<text>"` serialization for text-only evaluations.
 3. **Google API Key Authentication & Google RPC Error Envelopes**: The transport must authenticate via Google's `x-goog-api-key` HTTP header, automatically resolve credentials from `GEMINI_API_KEY` or `GOOGLE_API_KEY` in `ProcessInfo.processInfo.environment`, parse Google Cloud RPC error envelopes (`{"error": {"code": 429, "message": "...", "status": "RESOURCE_EXHAUSTED"}}`), distinguish hard quota exhaustion from transient rate limits, and honor RFC 9110 `Retry-After` headers alongside `RetryPolicy` exponential backoff.
-4. **Swift 6 Strict Concurrency & Package Trait Architecture**: The integration must strictly adhere to Swift 6 complete concurrency checking (`-strict-concurrency=complete`), introduce a zero-dependency target `GeminiFoundationModels` conforming to `SystemOneBackend`, expose a Swift 6.1 package trait (`Gemini`), provide the ergonomic typealias `GeminiLanguageModel = GeminiDecisionsLanguageModel`, and include a deterministic offline mock backend (`MockGeminiDecisionsBackend`).
+4. **Swift 6 Strict Concurrency & Package Trait Architecture**: The integration must strictly adhere to Swift 6 complete concurrency checking (`-strict-concurrency=complete`), introduce a zero-dependency target `GeminiDecisionsFoundationModels` conforming to `SystemOneBackend`, expose a Swift 6.1 package trait (`Gemini`), expose `GeminiDecisionsLanguageModel` as the canonical public type, and include a deterministic offline mock backend (`MockGeminiDecisionsBackend`).
 
 ---
 
@@ -61,15 +61,15 @@ Integrating Google's Gemini Decisions API (`gemini-decision-1`) introduces sever
   - *Description*: Distribute Gemini Decisions support as an independent Swift package repository.
   - *Pros*: Complete repository-level isolation.
   - *Cons*: Fragments the ecosystem across multiple git repositories; duplicates shared schema translation and synthesis logic; creates version drift with `SystemOneCore`.
-- **Option 1C: Dedicated Target `GeminiFoundationModels` with Swift 6.1 Package Trait `Gemini` [Chosen]**:
+- **Option 1C: Dedicated Target `GeminiDecisionsFoundationModels` with Swift 6.1 Package Trait `Gemini` [Chosen]**:
   - *Description*:
-    1. Create a dedicated target `GeminiFoundationModels` depending exclusively on `SystemOneCore`.
-    2. Expose a library product `GeminiFoundationModels`.
-    3. Re-export `GeminiFoundationModels` in the umbrella library `SystemOneFoundationModels` conditioned on `#if canImport(GeminiFoundationModels)` and the `Gemini` package trait.
+    1. Create a dedicated target `GeminiDecisionsFoundationModels` depending exclusively on `SystemOneCore`.
+    2. Expose a library product `GeminiDecisionsFoundationModels`.
+    3. Re-export `GeminiDecisionsFoundationModels` in the umbrella library `SystemOneFoundationModels` conditioned on `#if canImport(GeminiDecisionsFoundationModels)` and the `Gemini` package trait.
     4. Define package trait `.trait(name: "Gemini", description: "Enables Google Gemini Decisions API (gemini-decision-1) hosted client")`.
     5. Update `.trait(name: "Remote")` to include `Gemini`: `["Jev", "LayaServe", "Clef", "OpenAI", "Gemini"]`.
     6. Update `.trait(name: "All")` to include `Gemini`: `["Jev", "Laya", "LayaServe", "Clef", "OpenAI", "Gemini"]`.
-  - *Pros*: Granular compile-time trait selection; zero binary footprint for on-device-only builds; complete consistency with `OpenAIFoundationModels` and `ClefFoundationModels` (SE-0402); unified repository testing.
+  - *Pros*: Granular compile-time trait selection; zero binary footprint for on-device-only builds; complete consistency with `OpenAIDecisionsFoundationModels` and `ClefFoundationModels` (SE-0402); unified repository testing.
   - *Cons*: Requires updating `Package.swift` target and trait definitions.
 
 ### Decision Area 2: Wire Schema Translation & Adapter Mechanics
@@ -80,7 +80,7 @@ Integrating Google's Gemini Decisions API (`gemini-decision-1`) introduces sever
   - *Cons*: Fails to serialize multimodal `SystemOneImage` values into Gemini Decisions' flat typed `[{"type": "text", ...}, {"type": "image", "mime_type": ..., "data": ...}]` `input` array; fails when Google returns `"usageMetadata"` (`promptTokenCount`) instead of `"usage"` (`input_tokens`); fails when boolean answers use `"probability"` instead of `"noul"` or categorical answers use `"selected"` instead of `"choice"`; cannot inspect per-question safety refusals (`"refusal"`).
 - **Option 2B: Dedicated `GeminiDecisionsWireDTOs` & `GeminiDecisionsPayloadAdapter` [Chosen]**:
   - *Description*:
-    1. Define dedicated wire DTOs in `GeminiFoundationModels`: `GeminiDecisionsRequest`, `GeminiDecisionsQuestion`, `GeminiDecisionsResponse`, `GeminiDecisionsAnswer`, and `GeminiErrorEnvelope`.
+    1. Define dedicated wire DTOs in `GeminiDecisionsFoundationModels`: `GeminiDecisionsRequest`, `GeminiDecisionsQuestion`, `GeminiDecisionsResponse`, `GeminiDecisionsAnswer`, and `GeminiErrorEnvelope`.
     2. Implement `GeminiDecisionsPayloadAdapter` to bidirectionally translate between `SystemOneRequest` / `SystemOneResponse` and Google's wire format:
        - Maps `SystemOneQuestion` (`.noul`, `.choice`, `.score`) to dictionary-keyed `questions: [String: GeminiDecisionsQuestion]`.
        - Normalizes flexible response answer keys: supports both `noul` and `probability` for boolean questions, both `choice` and `selected` for categorical questions, flexible `Int`/`Double` decoding for `score` and `confidence`, and both dictionary `[String: Double]` and array `[{value, probability, label}]` probability distributions.
@@ -127,13 +127,12 @@ Integrating Google's Gemini Decisions API (`gemini-decision-1`) introduces sever
   - *Description*: Provide a bespoke session class for Gemini Decisions evaluations.
   - *Pros*: Full control over method signatures.
   - *Cons*: Violates Workspace Principle 1 (Apple-Native Foundation Models Ergonomics); breaks drop-in interchangeability with `JevLanguageModel`, `ClefLanguageModel`, and `OpenAIDecisionsLanguageModel`.
-- **Option 5B: `GeminiDecisionsLanguageModel` (`GeminiLanguageModel`) & `GeminiDecisionsExecutor` [Chosen]**:
+- **Option 5B: `GeminiDecisionsLanguageModel` & `GeminiDecisionsExecutor` [Chosen]**:
   - *Description*:
     1. Implement `GeminiDecisionsLanguageModel` conforming to `LanguageModel` and `Sendable`.
-    2. Provide `public typealias GeminiLanguageModel = GeminiDecisionsLanguageModel` for concise call-site ergonomics.
-    3. Implement `GeminiDecisionsExecutor` conforming to `LanguageModelExecutor` and `Sendable`.
-    4. Use `SchemaTranslator` to translate `@Generable` schemas into `SystemOneQuestion` dictionaries and `ResponseSynthesizer` to emit synthesized JSON (`tokenCount: 0`), dual-signal metadata (`probabilities`, `confidence`, `scores`, `output_tokens: "0"`, `serverDurationMs`, `transportDurationMs`), and zero-output-token usage statistics.
-  - *Pros*: Canonical Apple call-site (`LanguageModelSession(model: GeminiLanguageModel())`); seamless integration with `RoutingPolicy` (`.auto`, `.confirm`, `.escalate`).
+    2. Implement `GeminiDecisionsExecutor` conforming to `LanguageModelExecutor` and `Sendable`.
+    3. Use `SchemaTranslator` to translate `@Generable` schemas into `SystemOneQuestion` dictionaries and `ResponseSynthesizer` to emit synthesized JSON (`tokenCount: 0`), dual-signal metadata (`probabilities`, `confidence`, `scores`, `output_tokens: "0"`, `serverDurationMs`, `transportDurationMs`), and zero-output-token usage statistics.
+  - *Pros*: Canonical Apple call-site (`LanguageModelSession(model: GeminiDecisionsLanguageModel())`); seamless integration with `RoutingPolicy` (`.auto`, `.confirm`, `.escalate`).
   - *Cons*: Requires strict adherence to `FoundationModels` executor channel streaming contracts.
 
 ### Decision Area 6: Deterministic Offline Testing
@@ -157,10 +156,10 @@ Integrating Google's Gemini Decisions API (`gemini-decision-1`) introduces sever
 **Chosen Architecture**: The framework adopts **Option 1C**, **Option 2B**, **Option 3B**, **Option 4B**, **Option 5B**, and **Option 6B**.
 
 ### Rationale
-This architecture integrates Google's Gemini Decisions API (`gemini-decision-1`) into `SystemOneFoundationModels` with complete structural symmetry alongside `OpenAIFoundationModels` and `ClefFoundationModels`. By conforming `GeminiDecisionsHTTPBackend` and `MockGeminiDecisionsBackend` to `SystemOneBackend` and isolating Google's wire nuances (flat typed multimodal `ContentItem` arrays `[{"type": "text", ...}, {"type": "image", "mime_type": ..., "data": ...}]` with legacy `parts`/`inline_data` decode fallback, flexible answer keys, `usageMetadata`, and Google RPC error envelopes) inside `GeminiDecisionsPayloadAdapter` and `GeminiDecisionsWireDTOs`, developers gain a drop-in Apple `LanguageModel` provider with zero third-party dependencies.
+This architecture integrates Google's Gemini Decisions API (`gemini-decision-1`) into `SystemOneFoundationModels` with complete structural symmetry alongside `OpenAIDecisionsFoundationModels` and `ClefFoundationModels`. By conforming `GeminiDecisionsHTTPBackend` and `MockGeminiDecisionsBackend` to `SystemOneBackend` and isolating Google's wire nuances (flat typed multimodal `ContentItem` arrays `[{"type": "text", ...}, {"type": "image", "mime_type": ..., "data": ...}]` with legacy `parts`/`inline_data` decode fallback, flexible answer keys, `usageMetadata`, and Google RPC error envelopes) inside `GeminiDecisionsPayloadAdapter` and `GeminiDecisionsWireDTOs`, developers gain a drop-in Apple `LanguageModel` provider with zero third-party dependencies.
 
 ### Positive Consequences
-1. **Apple-Native Call-Site Ergonomics**: Developers use `LanguageModelSession(model: GeminiLanguageModel())` or `GeminiDecisionsLanguageModel()` with standard `@Generable` structs, `@Guide` annotations, and `Transcript` image attachments.
+1. **Apple-Native Call-Site Ergonomics**: Developers use `LanguageModelSession(model: GeminiDecisionsLanguageModel())` with standard `@Generable` structs, `@Guide` annotations, and `Transcript` image attachments.
 2. **Native Dictionary Primitive Alignment**: Gemini Decisions natively evaluates dictionary-keyed `noul`, `choice`, and `score` questions in a single forward pass, mapping cleanly to `SystemOneCore` primitives.
 3. **Zero Output Token Accounting**: Enforces `output_tokens: 0` across all usage telemetry and executor channels, reflecting Google's non-autoregressive input-only billing model.
 4. **Dual Environment Variable Resolution**: Automatically resolves `GEMINI_API_KEY` or `GOOGLE_API_KEY` when no explicit key is passed, matching standard Google AI Studio and Vertex/Cloud SDK conventions.
@@ -178,7 +177,7 @@ This architecture integrates Google's Gemini Decisions API (`gemini-decision-1`)
 
 ### 4.1 Module Topology & Swift 6.1 Package Trait Architecture (`Package.swift`)
 
-`Package.swift` is updated to include the `GeminiFoundationModels` target, library product, `Gemini` trait, and `GeminiFoundationModelsTests` test target:
+`Package.swift` is updated to include the `GeminiDecisionsFoundationModels` target, library product, `Gemini` trait, and `GeminiDecisionsFoundationModelsTests` test target:
 
 ```swift
 // swift-tools-version: 6.1
@@ -217,12 +216,12 @@ let package = Package(
             targets: ["ClefFoundationModels"]
         ),
         .library(
-            name: "OpenAIFoundationModels",
-            targets: ["OpenAIFoundationModels"]
+            name: "OpenAIDecisionsFoundationModels",
+            targets: ["OpenAIDecisionsFoundationModels"]
         ),
         .library(
-            name: "GeminiFoundationModels",
-            targets: ["GeminiFoundationModels"]
+            name: "GeminiDecisionsFoundationModels",
+            targets: ["GeminiDecisionsFoundationModels"]
         )
     ],
     traits: [
@@ -283,24 +282,24 @@ let package = Package(
                 .target(name: "LayaFoundationModels", condition: .when(traits: ["LayaServe"])),
                 .target(name: "LayaOnDevice", condition: .when(traits: ["Laya"])),
                 .target(name: "ClefFoundationModels", condition: .when(traits: ["Clef"])),
-                .target(name: "OpenAIFoundationModels", condition: .when(traits: ["OpenAI"])),
-                .target(name: "GeminiFoundationModels", condition: .when(traits: ["Gemini"]))
+                .target(name: "OpenAIDecisionsFoundationModels", condition: .when(traits: ["OpenAI"])),
+                .target(name: "GeminiDecisionsFoundationModels", condition: .when(traits: ["Gemini"]))
             ],
             swiftSettings: [
                 .enableUpcomingFeature("StrictConcurrency")
             ]
         ),
         .target(
-            name: "GeminiFoundationModels",
+            name: "GeminiDecisionsFoundationModels",
             dependencies: ["SystemOneCore"],
             swiftSettings: [
                 .enableUpcomingFeature("StrictConcurrency")
             ]
         ),
         .testTarget(
-            name: "GeminiFoundationModelsTests",
+            name: "GeminiDecisionsFoundationModelsTests",
             dependencies: [
-                "GeminiFoundationModels",
+                "GeminiDecisionsFoundationModels",
                 "SystemOneCore"
             ],
             swiftSettings: [
@@ -314,8 +313,8 @@ let package = Package(
 And in `Sources/SystemOneFoundationModels/SystemOneFoundationModels.swift`:
 
 ```swift
-#if canImport(GeminiFoundationModels)
-@_exported import GeminiFoundationModels
+#if canImport(GeminiDecisionsFoundationModels)
+@_exported import GeminiDecisionsFoundationModels
 #endif
 ```
 
@@ -1338,16 +1337,13 @@ public struct GeminiDecisionsHTTPBackend: SystemOneBackend, Sendable, Hashable {
 
 ### 4.5 Foundation Models Conformance & Dual-Signal Synthesis
 
-#### `GeminiDecisionsLanguageModel` & `GeminiLanguageModel` (`GeminiDecisionsLanguageModel.swift`):
+#### `GeminiDecisionsLanguageModel` (`GeminiDecisionsLanguageModel.swift`):
 
 ```swift
 import Foundation
 import FoundationModels
 import UniformTypeIdentifiers
 @_exported import SystemOneCore
-
-/// Ergonomic shorthand alias for `GeminiDecisionsLanguageModel`.
-public typealias GeminiLanguageModel = GeminiDecisionsLanguageModel
 
 /// An Apple Foundation Models provider for the Google Gemini Decisions API (`gemini-decision-1`).
 public struct GeminiDecisionsLanguageModel: LanguageModel, Sendable {
@@ -1738,8 +1734,8 @@ flowchart TD
             JevFM["JevFoundationModels"]
             LayaFM["LayaFoundationModels"]
             ClefFM["ClefFoundationModels"]
-            OpenAIFM["OpenAIFoundationModels"]
-            GeminiFM["GeminiFoundationModels"]
+            OpenAIFM["OpenAIDecisionsFoundationModels"]
+            GeminiFM["GeminiDecisionsFoundationModels"]
         end
 
         subgraph CoreTarget ["SystemOneCore"]
@@ -1751,8 +1747,8 @@ flowchart TD
         end
     end
 
-    subgraph GeminiTarget ["GeminiFoundationModels Target"]
-        GeminiModel["GeminiDecisionsLanguageModel<br/>(typealias GeminiLanguageModel)"]
+    subgraph GeminiTarget ["GeminiDecisionsFoundationModels Target"]
+        GeminiModel["GeminiDecisionsLanguageModel"]
         GeminiExec["GeminiDecisionsExecutor"]
         WireAdapter["GeminiDecisionsPayloadAdapter"]
         HTTPBackend["GeminiDecisionsHTTPBackend"]
@@ -1862,34 +1858,34 @@ sequenceDiagram
 
 ### Phase 1: Package Trait & Umbrella Configuration
 - `Package.swift`:
-  - Add `GeminiFoundationModels` library product and target.
+  - Add `GeminiDecisionsFoundationModels` library product and target.
   - Add `.trait(name: "Gemini", description: "Enables Google Gemini Decisions API (gemini-decision-1) hosted client")`.
   - Include `"Gemini"` in `Remote` and `All` traits.
-  - Add `GeminiFoundationModelsTests` test target.
+  - Add `GeminiDecisionsFoundationModelsTests` test target.
 - `Sources/SystemOneFoundationModels/SystemOneFoundationModels.swift`:
-  - Conditionally `@_exported import GeminiFoundationModels` when `canImport(GeminiFoundationModels)`.
+  - Conditionally `@_exported import GeminiDecisionsFoundationModels` when `canImport(GeminiDecisionsFoundationModels)`.
 
-### Phase 2: Gemini Decisions Wire DTOs, Endpoint & Adapter (`Sources/GeminiFoundationModels/`)
-- `Sources/GeminiFoundationModels/GeminiDecisionsEndpoint.swift`:
+### Phase 2: Gemini Decisions Wire DTOs, Endpoint & Adapter (`Sources/GeminiDecisionsFoundationModels/`)
+- `Sources/GeminiDecisionsFoundationModels/GeminiDecisionsEndpoint.swift`:
   - Implement `GeminiDecisionsEndpoint` (`.hosted`, `.custom`, `defaultURL`, `defaultModel = "gemini-decision-1"`).
-- `Sources/GeminiFoundationModels/GeminiDecisionsWireDTOs.swift`:
+- `Sources/GeminiDecisionsFoundationModels/GeminiDecisionsWireDTOs.swift`:
   - Implement `GeminiDecisionsRequest`, `GeminiDecisionsQuestion`, `GeminiDecisionsResponse`, `GeminiDecisionsAnswer`, and `GeminiErrorEnvelope`.
-- `Sources/GeminiFoundationModels/GeminiDecisionsPayloadAdapter.swift`:
+- `Sources/GeminiDecisionsFoundationModels/GeminiDecisionsPayloadAdapter.swift`:
   - Implement `GeminiDecisionsPayloadAdapter` and `GeminiDecisionsAttachmentValidator`.
 
-### Phase 3: HTTP Transport & Offline Mock (`Sources/GeminiFoundationModels/`)
-- `Sources/GeminiFoundationModels/GeminiDecisionsHTTPBackend.swift`:
+### Phase 3: HTTP Transport & Offline Mock (`Sources/GeminiDecisionsFoundationModels/`)
+- `Sources/GeminiDecisionsFoundationModels/GeminiDecisionsHTTPBackend.swift`:
   - Implement `GeminiDecisionsHTTPBackend` conforming to `SystemOneBackend` with `x-goog-api-key` authentication, `GEMINI_API_KEY` / `GOOGLE_API_KEY` resolution, Google RPC error parsing, and RFC 9110 `Retry-After` + `RetryPolicy` backoff.
-- `Sources/GeminiFoundationModels/MockGeminiDecisionsBackend.swift`:
+- `Sources/GeminiDecisionsFoundationModels/MockGeminiDecisionsBackend.swift`:
   - Implement thread-safe `MockGeminiDecisionsBackend` conforming to `SystemOneBackend`.
 
-### Phase 4: Foundation Models Conformance (`Sources/GeminiFoundationModels/`)
-- `Sources/GeminiFoundationModels/GeminiDecisionsLanguageModel.swift`:
-  - Implement `GeminiDecisionsLanguageModel` and `public typealias GeminiLanguageModel = GeminiDecisionsLanguageModel`.
-- `Sources/GeminiFoundationModels/GeminiDecisionsExecutor.swift`:
+### Phase 4: Foundation Models Conformance (`Sources/GeminiDecisionsFoundationModels/`)
+- `Sources/GeminiDecisionsFoundationModels/GeminiDecisionsLanguageModel.swift`:
+  - Implement `GeminiDecisionsLanguageModel`.
+- `Sources/GeminiDecisionsFoundationModels/GeminiDecisionsExecutor.swift`:
   - Implement `GeminiDecisionsExecutor` coordinating transcript extraction, backend evaluation, response synthesis, and dual-signal metadata emission.
 
-### Phase 5: Deterministic Unit Testing Suite (`Tests/GeminiFoundationModelsTests/`)
+### Phase 5: Deterministic Unit Testing Suite (`Tests/GeminiDecisionsFoundationModelsTests/`)
 - Verify wire DTO serialization/deserialization (`noul`/`probability`, `choice`/`selected`, `score`, `usage`/`usageMetadata`, flat typed `ContentItem` array + legacy `parts`/`inline_data` decode fallback).
 - Verify `GeminiDecisionsPayloadAdapter` request/response translation and refusal handling.
 - Verify `GeminiDecisionsHTTPBackend` `x-goog-api-key` header injection, `GEMINI_API_KEY` / `GOOGLE_API_KEY` fallback, HTTP 401/403/429/500 handling, and `Retry-After` backoff.
@@ -1900,7 +1896,7 @@ sequenceDiagram
 ## 7. Verification & Compliance Checklist
 
 - [ ] **Swift 6 Strict Concurrency**: Compiled with `-strict-concurrency=complete`. All public types conform to `Sendable`.
-- [ ] **Apple-Native Ergonomics**: Operates exclusively through standard `LanguageModelSession.respond(to:generating:)` and `UTType` attachments with `GeminiLanguageModel` / `GeminiDecisionsLanguageModel`.
+- [ ] **Apple-Native Ergonomics**: Operates exclusively through standard `LanguageModelSession.respond(to:generating:)` and `UTType` attachments with `GeminiDecisionsLanguageModel`.
 - [ ] **Zero Third-Party Runtime Dependencies**: Implemented strictly with `Foundation`, `FoundationModels`, `UniformTypeIdentifiers`, and `SystemOneCore`.
 - [ ] **Mathematical Confidence Routing**: Outputs calibrated probabilities compatible with `RoutingPolicy` (`.auto`, `.confirm`, `.escalate`).
 - [ ] **Zero Token Output Accounting**: Models non-autoregressive single-forward-pass execution with `output_tokens: 0`.

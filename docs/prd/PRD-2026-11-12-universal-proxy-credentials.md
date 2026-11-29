@@ -24,7 +24,7 @@ To secure mobile deployments, production apps route decision requests through a 
 Previously, as documented in [Tech Note 0010](../../tech-notes/0010-proxy-transport-and-dynamic-attestation.md), only `JevFoundationModels` offered first-class reverse-proxy support via `ProxyTransport` and closure-based dynamic credential injection (`ProxyTransport.Credential`). Developers adopting any of the other System One providers faced significant gaps:
 
 1. **Missing Dynamic Attestation in Provider Modules**:
-   - `GeminiDecisionsLanguageModel` (`GeminiLanguageModel`) only accepted a static `apiKey: String?` (injected into `x-goog-api-key`) or read `GEMINI_API_KEY` / `GOOGLE_API_KEY` from process environment variables.
+   - `GeminiDecisionsLanguageModel` only accepted a static `apiKey: String?` (injected into `x-goog-api-key`) or read `GEMINI_API_KEY` / `GOOGLE_API_KEY` from process environment variables.
    - `OpenAIDecisionsLanguageModel` only accepted a static `apiKey: String?` (`Authorization: Bearer <key>`) or `OPENAI_API_KEY`.
    - `ClefLanguageModel` only accepted a static `apiToken: String?` or `CLOUDFLARE_API_TOKEN` / `HOSTED_VPC_TOKEN`.
    - `LayaLanguageModel` only accepted a static `apiKey: String?`.
@@ -39,14 +39,14 @@ We will elevate the proven closure-based dynamic credential pattern from `JevFou
 This architecture supports two complementary mobile gateway patterns while maintaining **zero external third-party runtime dependencies** (`Package.swift` remains 100% pure Swift + Apple system frameworks):
 
 #### Pattern A — Provider-Specific Passthrough Proxy
-The mobile app uses a provider-specific model (`GeminiLanguageModel`, `OpenAIDecisionsLanguageModel`, `ClefLanguageModel`, `LayaLanguageModel`, or `JevLanguageModel`) so the client encodes the provider's native wire format (including multimodal images for Gemini, OpenAI, and Clef), while routing through a corporate gateway that verifies App Check / OAuth and injects the upstream secret:
+The mobile app uses a provider-specific model (`GeminiDecisionsLanguageModel`, `OpenAIDecisionsLanguageModel`, `ClefLanguageModel`, `LayaLanguageModel`, or `JevLanguageModel`) so the client encodes the provider's native wire format (including multimodal images for Gemini, OpenAI, and Clef), while routing through a corporate gateway that verifies App Check / OAuth and injects the upstream secret:
 
 ```swift
 import FoundationModels
-import GeminiFoundationModels
+import GeminiDecisionsFoundationModels
 import FirebaseAppCheck
 
-let model = GeminiLanguageModel(
+let model = GeminiDecisionsLanguageModel(
     proxyEndpoint: URL(string: "https://us-central1-my-app.cloudfunctions.net/geminiProxy")!,
     credential: .header(name: "X-Firebase-AppCheck") {
         try await AppCheck.appCheck().token(forcingRefresh: false).token
@@ -92,7 +92,7 @@ let decision = try await session.respond(to: prompt, generating: TicketRoute.sel
   - **So that** I can inject Firebase App Check, OAuth 2.0, or HMAC signatures across any System One model using identical call-site syntax and zero third-party package dependencies.
 
 - **US-2 (Provider Passthrough Proxy Initializers — Pattern A)**:
-  - **As a** developer using `GeminiDecisionsLanguageModel` (`GeminiLanguageModel`), `OpenAIDecisionsLanguageModel`, `ClefLanguageModel`, `LayaLanguageModel`, or `JevLanguageModel`,
+  - **As a** developer using `GeminiDecisionsLanguageModel`, `OpenAIDecisionsLanguageModel`, `ClefLanguageModel`, `LayaLanguageModel`, or `JevLanguageModel`,
   - **I want** a first-class `init(proxyEndpoint: URL, credential: ProxyCredential, ...)` initializer on each model and its HTTP backend,
   - **So that** requests are encoded in the provider's native wire schema and dispatched to my proxy with dynamic credentials instead of requiring a client-side `GEMINI_API_KEY` or `OPENAI_API_KEY`.
 
@@ -174,8 +174,8 @@ A canonical `SystemOneBackend` implementation in `SystemOneCore` for Pattern B g
 
 | Module | Model Type(s) | Backend Type | Direct Mode Auth | Proxy Mode Behavior (`credential: ProxyCredential`) |
 | :--- | :--- | :--- | :--- | :--- |
-| **`GeminiFoundationModels`** | `GeminiDecisionsLanguageModel` (`GeminiLanguageModel`) | `GeminiDecisionsHTTPBackend` | `x-goog-api-key` (`apiKey` / `GEMINI_API_KEY` / `GOOGLE_API_KEY`) | Validates `proxyEndpoint`, skips local API key check, omits `x-goog-api-key`, applies `ProxyCredential` per attempt, sends `GeminiDecisionsRequest` wire JSON. |
-| **`OpenAIFoundationModels`** | `OpenAIDecisionsLanguageModel` | `OpenAIDecisionsHTTPBackend` | `Authorization: Bearer` (`apiKey` / `OPENAI_API_KEY`) | Validates `proxyEndpoint`, skips local API key check, applies `ProxyCredential` per attempt (plus optional `OpenAI-Organization` / `OpenAI-Project`), sends `OpenAIDecisionsRequest` wire JSON. |
+| **`GeminiDecisionsFoundationModels`** | `GeminiDecisionsLanguageModel` | `GeminiDecisionsHTTPBackend` | `x-goog-api-key` (`apiKey` / `GEMINI_API_KEY` / `GOOGLE_API_KEY`) | Validates `proxyEndpoint`, skips local API key check, omits `x-goog-api-key`, applies `ProxyCredential` per attempt, sends `GeminiDecisionsRequest` wire JSON. |
+| **`OpenAIDecisionsFoundationModels`** | `OpenAIDecisionsLanguageModel` | `OpenAIDecisionsHTTPBackend` | `Authorization: Bearer` (`apiKey` / `OPENAI_API_KEY`) | Validates `proxyEndpoint`, skips local API key check, applies `ProxyCredential` per attempt (plus optional `OpenAI-Organization` / `OpenAI-Project`), sends `OpenAIDecisionsRequest` wire JSON. |
 | **`ClefFoundationModels`** | `ClefLanguageModel` | `ClefHTTPBackend` | `Authorization: Bearer` (`apiToken` / `CLOUDFLARE_API_TOKEN` / `HOSTED_VPC_TOKEN`) | Validates `proxyEndpoint`, skips local token check, applies `ProxyCredential` per attempt, sends Clef wire JSON. |
 | **`LayaFoundationModels`** | `LayaLanguageModel` | `LayaHTTPBackend` | Optional `Authorization: Bearer` (`apiKey`) | Validates `proxyEndpoint`, applies `ProxyCredential` per attempt with `RetryPolicy`, sends `SystemOneRequest` wire JSON. |
 | **`JevFoundationModels`** | `JevLanguageModel` | `ProxyTransport` | `Authorization: Bearer` (`apiKey` / `TYPESAFE_API_KEY`) | `ProxyTransport.Credential` aliases `ProxyCredential`; adds `JevLanguageModel(proxyEndpoint:credential:modelID:...)` convenience initializer. |
@@ -222,7 +222,7 @@ A canonical `SystemOneBackend` implementation in `SystemOneCore` for Pattern B g
 ## 5. Acceptance Criteria
 
 ### AC-1: Dynamic Token Re-Acquisition Across Retries
-- **Given** any System One model (`GeminiLanguageModel`, `OpenAIDecisionsLanguageModel`, `ClefLanguageModel`, `LayaLanguageModel`, `JevLanguageModel`, or `SystemOneLanguageModel`) configured with a `ProxyCredential.header(name: "X-Firebase-AppCheck")` closure that increments an atomic counter (`token-1`, `token-2`),
+- **Given** any System One model (`GeminiDecisionsLanguageModel`, `OpenAIDecisionsLanguageModel`, `ClefLanguageModel`, `LayaLanguageModel`, `JevLanguageModel`, or `SystemOneLanguageModel`) configured with a `ProxyCredential.header(name: "X-Firebase-AppCheck")` closure that increments an atomic counter (`token-1`, `token-2`),
 - **When** the proxy endpoint returns HTTP 429 on attempt 1 and HTTP 200 on attempt 2,
 - **Then** attempt 1 transmits `X-Firebase-AppCheck: token-1`, attempt 2 transmits `X-Firebase-AppCheck: token-2`, and no upstream environment variable (`GEMINI_API_KEY`, `OPENAI_API_KEY`, etc.) is required.
 
@@ -235,7 +235,7 @@ A canonical `SystemOneBackend` implementation in `SystemOneCore` for Pattern B g
 - **Then** the request is permitted and dispatched with the configured `ProxyCredential`.
 
 ### AC-3: Provider Wire Format Preservation in Pattern A
-- **Given** `GeminiLanguageModel(proxyEndpoint: ..., credential: ...)` or `OpenAIDecisionsLanguageModel(proxyEndpoint: ..., credential: ...)` with a multimodal image prompt,
+- **Given** `GeminiDecisionsLanguageModel(proxyEndpoint: ..., credential: ...)` or `OpenAIDecisionsLanguageModel(proxyEndpoint: ..., credential: ...)` with a multimodal image prompt,
 - **When** evaluated through `LanguageModelSession`,
 - **Then** the HTTP body sent to `proxyEndpoint` uses the provider's exact native wire format (`GeminiDecisionsRequest` with `inline_data` or `OpenAIDecisionsRequest` with `input_image`), and the response is adapted back into the caller's `@Generable` type.
 

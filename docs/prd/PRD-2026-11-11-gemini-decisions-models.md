@@ -40,11 +40,11 @@ Key capabilities of the Gemini Decisions API (`gemini-decision-1`):
 ### The Architectural & Pedagogical Mission in SystemOneFoundationModels
 `SystemOneFoundationModels` is the unified Apple platform bridge connecting System One decision engines (TypeSafe Jev, on-device Laya Core ML, self-hosted `laya-serve`, Cloudflare Clef, and OpenAI `gpt-6-luna`) to Apple's native **Foundation Models** framework (`LanguageModel`, `LanguageModelSession`, `@Generable`, `@Guide`).
 
-Integrating Google's `gemini-decision-1` into `SystemOneFoundationModels` via the `GeminiFoundationModels` module and `Gemini` SPM package trait empowers Apple developers to evaluate `@Generable` structs against Google's 256K-token multimodal decision engine with 100% native Apple ergonomics:
+Integrating Google's `gemini-decision-1` into `SystemOneFoundationModels` via the `GeminiDecisionsFoundationModels` module and `Gemini` SPM package trait empowers Apple developers to evaluate `@Generable` structs against Google's 256K-token multimodal decision engine with 100% native Apple ergonomics:
 
 ```swift
 import FoundationModels
-import GeminiFoundationModels
+import GeminiDecisionsFoundationModels
 
 // 1. Initialize Gemini Decisions model (resolves GEMINI_API_KEY or GOOGLE_API_KEY automatically)
 let model = GeminiDecisionsLanguageModel()
@@ -64,14 +64,14 @@ let decision = response.content               // ExpenseAuditDecision(isApproved
 let routing = routingPolicy.decide(decision)  // .auto (>=0.85), .confirm (0.60..<0.85), .escalate (<0.60)
 ```
 
-This PRD specifies the product requirements, user personas, wire protocol mappings, functional requirements, acceptance criteria, non-functional requirements, and architectural boundaries for `GeminiFoundationModels`.
+This PRD specifies the product requirements, user personas, wire protocol mappings, functional requirements, acceptance criteria, non-functional requirements, and architectural boundaries for `GeminiDecisionsFoundationModels`.
 
 ---
 
 ## 2. User Personas & User Stories
 
 ### User Personas
-1. **Elena (Senior iOS / macOS Platform Engineer)**: Builds native productivity and enterprise apps for iOS 27, macOS 27, and visionOS 27. Demands strict Swift 6 concurrency compliance, idiomatic Apple `LanguageModelSession` APIs, zero third-party dependencies, and interchangeable `GeminiLanguageModel` / `GeminiDecisionsLanguageModel` ergonomics.
+1. **Elena (Senior iOS / macOS Platform Engineer)**: Builds native productivity and enterprise apps for iOS 27, macOS 27, and visionOS 27. Demands strict Swift 6 concurrency compliance, idiomatic Apple `LanguageModelSession` APIs, zero third-party dependencies, and clean `GeminiDecisionsLanguageModel` ergonomics.
 2. **Raj (Cloud & Vertex/AI Studio Solutions Architect)**: Standardizes enterprise mobile and backend workloads on Google Cloud and Google AI Studio (`GEMINI_API_KEY` / `GOOGLE_API_KEY`). Needs native support for Google's `x-goog-api-key` authentication, standard Google RPC error envelopes, and custom gateway URL overrides.
 3. **Marcus (Autonomous Agent & Document Workflow Engineer)**: Evaluates dense 100K+ token documents and multi-page visual attachments against complex `@Generable` schemas containing dozens of boolean, categorical, and rubric properties in a single pass.
 4. **Chloe (Mobile Product & FinOps Lead)**: Optimizes unit economics across millions of daily client classifications. Relies on `gemini-decision-1`'s $0.10/1M input token rate and $0.00 output token pricing, alongside `RoutingPolicy` confidence thresholds to prevent costly human escalations.
@@ -80,7 +80,7 @@ This PRD specifies the product requirements, user personas, wire protocol mappin
 
 - **US-1 (Native Foundation Models Call-Site Ergonomics)**:
   - **As an** Apple platform engineer,
-  - **I want to** initialize `GeminiDecisionsLanguageModel` (or its typealias `GeminiLanguageModel`) and pass it to Apple's `LanguageModelSession`,
+  - **I want to** initialize `GeminiDecisionsLanguageModel` and pass it to Apple's `LanguageModelSession`,
   - **So that** I can evaluate `@Generable` decision structs using standard Foundation Models syntax without learning Google-specific REST wrappers.
 
 - **US-2 (Dictionary-Keyed System One Wire Fidelity)**:
@@ -110,7 +110,7 @@ This PRD specifies the product requirements, user personas, wire protocol mappin
 
 - **US-7 (SPM Trait Modularity & Hermetic Offline Testing)**:
   - **As a** CI/CD and release engineer,
-  - **I want** Gemini support isolated in the `GeminiFoundationModels` target gated by the `Gemini` SPM package trait, paired with `MockGeminiDecisionsBackend`,
+  - **I want** Gemini support isolated in the `GeminiDecisionsFoundationModels` target gated by the `Gemini` SPM package trait, paired with `MockGeminiDecisionsBackend`,
   - **So that** unit tests run hermetically offline in milliseconds without live Google API keys.
 
 ---
@@ -320,10 +320,9 @@ The Gemini Decisions API supports both compact text-only strings and multimodal 
 
 ### FR-1: Naming, Module Topology & Public API Surface
 1. **Module & Library Name**:
-   - Target and library product name: `GeminiFoundationModels` (depending strictly on `SystemOneCore`).
-2. **Primary Model Struct & Typealias**:
-   - Primary type: `public struct GeminiDecisionsLanguageModel: LanguageModel, Sendable`
-   - Convenience typealias: `public typealias GeminiLanguageModel = GeminiDecisionsLanguageModel`
+   - Target and library product name: `GeminiDecisionsFoundationModels` (depending strictly on `SystemOneCore`).
+2. **Primary Model Struct**:
+   - Canonical public type: `public struct GeminiDecisionsLanguageModel: LanguageModel, Sendable`
 3. **Core Component Naming**:
    - Executor: `public struct GeminiDecisionsExecutor: LanguageModelExecutor, Sendable`
    - Endpoint Configuration: `public enum GeminiDecisionsEndpoint: Hashable, Sendable`
@@ -370,7 +369,6 @@ The Gemini Decisions API supports both compact text-only strings and multimodal 
                                            |
                            +---------------v----------------+
                            | GeminiDecisionsLanguageModel   |
-                           | (typealias GeminiLanguageModel)|
                            +---------------+----------------+
                                            |
                            +---------------v----------------+
@@ -415,10 +413,10 @@ The Gemini Decisions API supports both compact text-only strings and multimodal 
 
 ### FR-5: Package Architecture & SPM Package Traits
 1. **Target & Product Registration in `Package.swift`**:
-   - Library product: `.library(name: "GeminiFoundationModels", targets: ["GeminiFoundationModels"])`
+   - Library product: `.library(name: "GeminiDecisionsFoundationModels", targets: ["GeminiDecisionsFoundationModels"])`
    - Executable product: `.executable(name: "gemini-demo", targets: ["GeminiDemo"])`
-   - Target `GeminiFoundationModels` depending on `SystemOneCore` with `.enableUpcomingFeature("StrictConcurrency")`.
-   - Test target `GeminiFoundationModelsTests` depending on `GeminiFoundationModels` and `SystemOneCore`.
+   - Target `GeminiDecisionsFoundationModels` depending on `SystemOneCore` with `.enableUpcomingFeature("StrictConcurrency")`.
+   - Test target `GeminiDecisionsFoundationModelsTests` depending on `GeminiDecisionsFoundationModels` and `SystemOneCore`.
 2. **SPM Package Traits**:
    - Declare trait:
      ```swift
@@ -430,11 +428,11 @@ The Gemini Decisions API supports both compact text-only strings and multimodal 
    - Add `"Gemini"` to composite traits:
      - `Remote`: `enabledTraits: ["Jev", "LayaServe", "Clef", "OpenAI", "Gemini"]`
      - `All`: `enabledTraits: ["Jev", "Laya", "LayaServe", "Clef", "OpenAI", "Gemini"]`
-   - Conditionally link `GeminiFoundationModels` in umbrella target `SystemOneFoundationModels`:
+   - Conditionally link `GeminiDecisionsFoundationModels` in umbrella target `SystemOneFoundationModels`:
      ```swift
-     .target(name: "GeminiFoundationModels", condition: .when(traits: ["Gemini"]))
+     .target(name: "GeminiDecisionsFoundationModels", condition: .when(traits: ["Gemini"]))
      ```
-   - Re-export `GeminiFoundationModels` in `Sources/SystemOneFoundationModels/SystemOneFoundationModels.swift` using `#if canImport(GeminiFoundationModels) @_exported import GeminiFoundationModels #endif`.
+   - Re-export `GeminiDecisionsFoundationModels` in `Sources/SystemOneFoundationModels/SystemOneFoundationModels.swift` using `#if canImport(GeminiDecisionsFoundationModels) @_exported import GeminiDecisionsFoundationModels #endif`.
 
 ### FR-6: CLI Demonstrator (`Examples/GeminiDemo`)
 1. Provide a real, production-representative CLI executable (`gemini-demo`) in `Examples/GeminiDemo`:
@@ -448,7 +446,7 @@ The Gemini Decisions API supports both compact text-only strings and multimodal 
 
 ### AC-1: Native `@Generable` Evaluation & Call-Site Ergonomics
 - **Scenario 1.1**: End-to-End `@Generable` Evaluation via `LanguageModelSession`
-  - **Given** a `LanguageModelSession` initialized with `GeminiDecisionsLanguageModel` (or `GeminiLanguageModel`),
+  - **Given** a `LanguageModelSession` initialized with `GeminiDecisionsLanguageModel`,
   - **When** `session.respond(to: prompt, generating: SupportTicketDecision.self)` is invoked,
   - **Then** the executor translates the `@Generable` schema into a dictionary of `noul`, `choice`, and `score` questions, dispatches the request to `gemini-decision-1`, synthesizes the strongly-typed `SupportTicketDecision` struct, and emits calibrated metadata (`probabilities`, `confidence`, `scores`, `model: "gemini-decision-1"`).
 - **Scenario 1.2**: Unstructured Text Generation Rejection
@@ -496,10 +494,10 @@ The Gemini Decisions API supports both compact text-only strings and multimodal 
 ### AC-5: Swift 6 Concurrency, SPM Traits & Hermetic Unit Tests
 - **Scenario 5.1**: Zero-Warning Swift 6 Compilation
   - **Given** the package built with `StrictConcurrency` enabled,
-  - **When** compiling `GeminiFoundationModels`, `SystemOneFoundationModels`, `GeminiDemo`, and `GeminiFoundationModelsTests`,
+  - **When** compiling `GeminiDecisionsFoundationModels`, `SystemOneFoundationModels`, `GeminiDemo`, and `GeminiDecisionsFoundationModelsTests`,
   - **Then** compilation succeeds with zero warnings or concurrency errors.
 - **Scenario 5.2**: Hermetic Offline Test Suite
-  - **Given** `GeminiFoundationModelsTests` using `MockGeminiDecisionsBackend` and mock `URLProtocol`,
+  - **Given** `GeminiDecisionsFoundationModelsTests` using `MockGeminiDecisionsBackend` and mock `URLProtocol`,
   - **When** running `swift test`,
   - **Then** 100% of tests pass deterministically offline without live API keys.
 
@@ -540,7 +538,7 @@ The Gemini Decisions API supports both compact text-only strings and multimodal 
 ## 8. Out of Scope
 
 1. **Autoregressive Text Generation (`generateContent` / `streamGenerateContent`)**:
-   - `GeminiFoundationModels` exclusively targets the non-autoregressive `/v1beta/decisions` endpoint (`gemini-decision-1`). Open-ended chat completion is out of scope.
+   - `GeminiDecisionsFoundationModels` exclusively targets the non-autoregressive `/v1beta/decisions` endpoint (`gemini-decision-1`). Open-ended chat completion is out of scope.
 2. **Google File API (`files.upload`) & Cloud Storage (`gs://`) URIs**:
    - Visual inputs in v1.4.0 are transmitted strictly as inline Base64 (`inline_data`). External `file_data` URI references are out of scope for this release.
 3. **Vertex AI OAuth2 IAM Token Refresh**:
@@ -553,12 +551,12 @@ The Gemini Decisions API supports both compact text-only strings and multimodal 
 ### Implementation Phasing
 - **Phase 1: Architectural Decision Record (`docs/architecture/ADR-2026-11-11-01-gemini-decisions-models-integration.md`)**:
   - Formalize module structure, wire DTO schemas, `x-goog-api-key` credential resolution, and multimodal `parts` encoding.
-- **Phase 2: Core Target Implementation (`Sources/GeminiFoundationModels/`)**:
-  - Implement `GeminiDecisionsEndpoint`, `GeminiDecisionsWireDTOs`, `GeminiDecisionsPayloadAdapter`, `GeminiDecisionsHTTPBackend`, `MockGeminiDecisionsBackend`, `GeminiDecisionsExecutor`, and `GeminiDecisionsLanguageModel` (`GeminiLanguageModel`).
+- **Phase 2: Core Target Implementation (`Sources/GeminiDecisionsFoundationModels/`)**:
+  - Implement `GeminiDecisionsEndpoint`, `GeminiDecisionsWireDTOs`, `GeminiDecisionsPayloadAdapter`, `GeminiDecisionsHTTPBackend`, `MockGeminiDecisionsBackend`, `GeminiDecisionsExecutor`, and `GeminiDecisionsLanguageModel`.
 - **Phase 3: Package Trait & Umbrella Integration (`Package.swift`)**:
-  - Add `Gemini` trait, `GeminiFoundationModels` library/target, `GeminiFoundationModelsTests` test target, and `gemini-demo` executable target.
+  - Add `Gemini` trait, `GeminiDecisionsFoundationModels` library/target, `GeminiDecisionsFoundationModelsTests` test target, and `gemini-demo` executable target.
 - **Phase 4: Comprehensive Unit Tests & CLI Demo**:
-  - Author `Tests/GeminiFoundationModelsTests/GeminiFoundationModelsTests.swift` and `Examples/GeminiDemo/main.swift`.
+  - Author `Tests/GeminiDecisionsFoundationModelsTests/GeminiDecisionsFoundationModelsTests.swift` and `Examples/GeminiDemo/main.swift`.
   - Document findings in `tech-notes/0018-gemini-decisions-api-architecture.md`.
 
 ### Handoff Gate
