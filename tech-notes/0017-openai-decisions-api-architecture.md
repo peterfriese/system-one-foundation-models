@@ -2,7 +2,7 @@
 
 - **Date**: 2026-10-08
 - **Author**: Peter Friese
-- **Framework**: `FoundationModels` (iOS 27.0+, macOS 27.0+, visionOS 27.0+), `SystemOneCore`, `OpenAIFoundationModels`
+- **Framework**: `FoundationModels` (iOS 27.0+, macOS 27.0+, visionOS 27.0+), `SystemOneCore`, `OpenAIDecisionsFoundationModels`
 - **Upstream**: OpenAI Decisions API (`POST /v1/decisions`), `gpt-6-luna`
 
 ---
@@ -29,7 +29,7 @@ The System One paradigm solves this by evaluating decisions via a single forward
 
 OpenAI has entered the dedicated decision model ecosystem with the **OpenAI Decisions API** (`POST /v1/decisions`) and the **`gpt-6-luna`** model architecture. `gpt-6-luna` is a purpose-built discriminative model optimized for ultra-low latency, multimodal understanding, and mathematically calibrated proposition probabilities at extreme efficiency ($0.10 per 1M input tokens, with $0.00 output token billing).
 
-This tech note documents the architecture of the OpenAI Decisions API, its integration into Apple's `FoundationModels` framework via `OpenAIFoundationModels`, wire schema translation mechanics, RFC 2397 multimodal Data URL ingestion, zero-output-token economics, and confidence calibration dynamics.
+This tech note documents the architecture of the OpenAI Decisions API, its integration into Apple's `FoundationModels` framework via `OpenAIDecisionsFoundationModels`, wire schema translation mechanics, RFC 2397 multimodal Data URL ingestion, zero-output-token economics, and confidence calibration dynamics.
 
 ---
 
@@ -97,7 +97,7 @@ The `gpt-6-luna` model operates as a discriminative classification and judgment 
 
 ## Wire Schema Translation Mechanics
 
-The `OpenAIFoundationModels` package bridges Apple's `FoundationModels` `@Generable` structured generation macros into the wire format expected by `POST /v1/decisions`.
+The `OpenAIDecisionsFoundationModels` package bridges Apple's `FoundationModels` `@Generable` structured generation macros into the wire format expected by `POST /v1/decisions`.
 
 ### 1. Primitive Mapping
 
@@ -245,9 +245,9 @@ let routingTier = RoutingPolicy.evaluate(confidence: decisiveness, probability: 
 ## Evidence / Sources
 
 - OpenAI Decisions API Specification: `POST /v1/decisions` (2026-10-08).
-- `Sources/OpenAIFoundationModels/OpenAIDecisionsLanguageModel.swift`.
-- `Sources/OpenAIFoundationModels/OpenAIDecisionsHTTPBackend.swift`.
-- `Sources/OpenAIFoundationModels/OpenAIDecisionsPayloadAdapter.swift`.
-- `Sources/OpenAIFoundationModels/OpenAIDecisionsWireDTOs.swift`.
+- `Sources/OpenAIDecisionsFoundationModels/OpenAIDecisionsLanguageModel.swift`.
+- `Sources/OpenAIDecisionsFoundationModels/OpenAIDecisionsHTTPBackend.swift`.
+- `Sources/OpenAIDecisionsFoundationModels/OpenAIDecisionsPayloadAdapter.swift`.
+- `Sources/OpenAIDecisionsFoundationModels/OpenAIDecisionsWireDTOs.swift`.
 - `Examples/MailTriageApp/apps/apple/Packages/AppCore/Sources/AppCore/Services/TriageEngine.swift`.
 - `Examples/MailTriageApp/apps/apple/Packages/AppCore/Sources/AppCore/Models/TriageBackend.swift`.

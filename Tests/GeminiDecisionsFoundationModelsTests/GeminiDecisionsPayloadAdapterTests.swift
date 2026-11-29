@@ -1,7 +1,7 @@
 import Testing
 import Foundation
 import SystemOneCore
-@testable import GeminiFoundationModels
+@testable import GeminiDecisionsFoundationModels
 
 @Suite("Google Gemini Decisions Payload Adapter Tests")
 struct GeminiDecisionsPayloadAdapterTests {

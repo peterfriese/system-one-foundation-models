@@ -49,7 +49,7 @@ The table below contrasts the characteristics of conventional autoregressive lan
 | **Multimodal Inputs** | Yes (Base64 & Remote URLs) | Text only | Yes (PNG, JPEG, WebP) | Text only | **Yes (Inline Base64 only)** |
 | **Confidence Output** | Hallucinated verbal token | Uncalibrated logit | Calibrated sigmoid probability | Calibrated Bayesian posterior | Calibrated multi-task softmax/sigmoid |
 
-This architectural deep-dive examines how the `OpenAIFoundationModels` target bridges OpenAI's Decisions API into Apple's native `FoundationModels` framework (`LanguageModel`, `LanguageModelSession`, `@Generable`) in Swift 6. We explore the non-autoregressive execution mechanics of `gpt-6-luna`, break down wire schema adaptation with defensive dictionary uniquing, dissect strict RFC 2397 multimodal ingestion, evaluate epistemic uncertainty dynamics, and review production benchmarks from our reference mobile application, `MailTriageApp`.
+This architectural deep-dive examines how the `OpenAIDecisionsFoundationModels` target bridges OpenAI's Decisions API into Apple's native `FoundationModels` framework (`LanguageModel`, `LanguageModelSession`, `@Generable`) in Swift 6. We explore the non-autoregressive execution mechanics of `gpt-6-luna`, break down wire schema adaptation with defensive dictionary uniquing, dissect strict RFC 2397 multimodal ingestion, evaluate epistemic uncertainty dynamics, and review production benchmarks from our reference mobile application, `MailTriageApp`.
 
 ---
 
@@ -181,7 +181,7 @@ If an SDK forces developers to abandon Apple's standard `@Generable` macros in f
 
 ### The Foundation Models Bridge Architecture
 
-The `OpenAIFoundationModels` target solves this by conforming directly to Apple's `LanguageModel` and `LanguageModelExecutor` protocols:
+The `OpenAIDecisionsFoundationModels` target solves this by conforming directly to Apple's `LanguageModel` and `LanguageModelExecutor` protocols:
 
 ```
 ┌────────────────────────────────────────────────────────────────────────────────────────┐
@@ -226,7 +226,7 @@ Because `OpenAIDecisionsLanguageModel` conforms to `LanguageModel`, transitionin
 
 ```swift
 import FoundationModels
-import OpenAIFoundationModels
+import OpenAIDecisionsFoundationModels
 
 // 1. Configure the OpenAI Decisions model provider
 let model = OpenAIDecisionsLanguageModel(
@@ -263,7 +263,7 @@ print("Urgency Rating: \(decision.urgencyScore)")     // 1
 
 ### The Wire Format Impedance Mismatch
 
-A central architectural challenge in building `OpenAIFoundationModels` is resolving the fundamental schema impedance mismatch between `SystemOneCore` and OpenAI's `POST /v1/decisions` wire specification:
+A central architectural challenge in building `OpenAIDecisionsFoundationModels` is resolving the fundamental schema impedance mismatch between `SystemOneCore` and OpenAI's `POST /v1/decisions` wire specification:
 
 ```
 SystemOneCore Wire Schema (Dictionary-Keyed):
@@ -319,7 +319,7 @@ Under high-load testing across diverse prompts, the naive dictionary transformat
 ```
 Fatal error: Duplicate keys found: 'support'
 0   libswiftCore.dylib   0x000000018f21a420 specialized _assertionFailure + 264
-1   OpenAIFoundationModels 0x00000001048b2910 OpenAIDecisionsPayloadAdapter.adaptResponse + 1840
+1   OpenAIDecisionsFoundationModels 0x00000001048b2910 OpenAIDecisionsPayloadAdapter.adaptResponse + 1840
 ```
 
 #### The Root Cause
@@ -624,7 +624,7 @@ When no `Retry-After` header is supplied, `OpenAIDecisionsHTTPBackend` applies e
 
 ### Swift 6.1 Package Traits Architecture
 
-Under Swift Evolution proposal **SE-0402** (Package Traits), libraries can partition conditional code and dependencies cleanly. `OpenAIFoundationModels` is integrated as an opt-in trait within `Package.swift`:
+Under Swift Evolution proposal **SE-0402** (Package Traits), libraries can partition conditional code and dependencies cleanly. `OpenAIDecisionsFoundationModels` is integrated as an opt-in trait within `Package.swift`:
 
 ```swift
 // swift-tools-version: 6.1
@@ -639,7 +639,7 @@ let package = Package(
     ],
     targets: [
         .target(
-            name: "OpenAIFoundationModels",
+            name: "OpenAIDecisionsFoundationModels",
             dependencies: ["SystemOneCore"]
         )
     ]

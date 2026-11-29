@@ -4,7 +4,7 @@
 - **Date**: 2026-11-12
 - **Author**: Senior Architect Agent
 - **PRD Reference**: `docs/prd/PRD-2026-11-12-universal-proxy-credentials.md`
-- **Target Modules**: `SystemOneCore`, `GeminiFoundationModels`, `OpenAIFoundationModels`, `ClefFoundationModels`, `LayaFoundationModels`, `JevFoundationModels`, `SystemOneFoundationModels`
+- **Target Modules**: `SystemOneCore`, `GeminiDecisionsFoundationModels`, `OpenAIDecisionsFoundationModels`, `ClefFoundationModels`, `LayaFoundationModels`, `JevFoundationModels`, `SystemOneFoundationModels`
 - **Target Release**: SystemOneFoundationModels 1.4.0 (iOS 27.0+, macOS 27.0+, visionOS 27.0+)
 
 ---
@@ -20,7 +20,7 @@ To eliminate client-side secret exposure, production applications route decision
 Prior to this ADR, as documented in [Tech Note 0010](../../tech-notes/0010-proxy-transport-and-dynamic-attestation.md), only `JevFoundationModels` offered first-class reverse-proxy support via `ProxyTransport` and closure-based dynamic credential injection (`ProxyTransport.Credential`). Developers adopting any of the other System One providers faced three architectural limitations:
 
 1. **Static-Only Credentials in Provider Modules**:
-   - `GeminiDecisionsLanguageModel` (`GeminiLanguageModel`) and `GeminiDecisionsHTTPBackend` only accepted a static `apiKey: String?` (injected into `x-goog-api-key`) or read `GEMINI_API_KEY` / `GOOGLE_API_KEY` from process environment variables.
+   - `GeminiDecisionsLanguageModel` and `GeminiDecisionsHTTPBackend` only accepted a static `apiKey: String?` (injected into `x-goog-api-key`) or read `GEMINI_API_KEY` / `GOOGLE_API_KEY` from process environment variables.
    - `OpenAIDecisionsLanguageModel` and `OpenAIDecisionsHTTPBackend` only accepted a static `apiKey: String?` (`Authorization: Bearer <key>`) or `OPENAI_API_KEY`.
    - `ClefLanguageModel` and `ClefHTTPBackend` only accepted a static `apiToken: String?`.
    - `LayaLanguageModel` and `LayaHTTPBackend` only accepted a static `apiKey: String?` without retry-aware dynamic credential evaluation.
@@ -122,7 +122,7 @@ flowchart TD
     subgraph SystemOneSDK["SystemOneFoundationModels (Zero 3rd-Party Dependencies)"]
         direction TB
         subgraph PatternA["Pattern A: Provider Passthrough"]
-            Gemini["GeminiLanguageModel\n(GeminiDecisionsRequest JSON)"]
+            Gemini["GeminiDecisionsLanguageModel\n(GeminiDecisionsRequest JSON)"]
             OpenAI["OpenAIDecisionsLanguageModel\n(OpenAIDecisionsRequest JSON)"]
             Clef["ClefLanguageModel\n(SystemOneRequest JSON)"]
             Laya["LayaLanguageModel\n(SystemOneRequest JSON)"]
@@ -516,7 +516,7 @@ In `SystemOneExecutor.respond(to:model:streamingInto:)`, image attachments are e
 
 ### 4.4 Pattern A — Provider Passthrough Proxy Specifications
 
-#### 1. `GeminiFoundationModels` (`GeminiDecisionsHTTPBackend` & `GeminiDecisionsLanguageModel`)
+#### 1. `GeminiDecisionsFoundationModels` (`GeminiDecisionsHTTPBackend` & `GeminiDecisionsLanguageModel`)
 
 In `GeminiDecisionsHTTPBackend`:
 - Add `public let proxyCredential: ProxyCredential?` (default `nil`).
@@ -550,7 +550,7 @@ In `GeminiDecisionsHTTPBackend`:
   - Set `x-goog-api-key` only if `let apiKey = apiKey, !apiKey.isEmpty`.
   - If `let proxyCredential = proxyCredential`, call `try await proxyCredential.apply(to: &urlRequest)` on every attempt before `session.data(for: urlRequest)`.
 
-In `GeminiDecisionsLanguageModel` (`GeminiLanguageModel`):
+In `GeminiDecisionsLanguageModel`:
 - Add convenience initializer on `Configuration` and `GeminiDecisionsLanguageModel`:
   ```swift
   public init(
@@ -564,7 +564,7 @@ In `GeminiDecisionsLanguageModel` (`GeminiLanguageModel`):
   )
   ```
 
-#### 2. `OpenAIFoundationModels` (`OpenAIDecisionsHTTPBackend` & `OpenAIDecisionsLanguageModel`)
+#### 2. `OpenAIDecisionsFoundationModels` (`OpenAIDecisionsHTTPBackend` & `OpenAIDecisionsLanguageModel`)
 
 In `OpenAIDecisionsHTTPBackend`:
 - Add `public let proxyCredential: ProxyCredential?` (default `nil`).
@@ -658,8 +658,8 @@ All unit tests must execute 100% offline using hermetic `URLProtocol` subclasses
 | Target Test Suite | Key Verification Scenarios |
 | :--- | :--- |
 | **`SystemOneCoreTests`** (`ProxyCredentialTests.swift`) | 1. `ProxyCredential` `.bearer`, `.header(name:prefix:)`, and `.custom` request mutation.<br>2. `ProxyEndpointValidator` rejects remote `http://` and non-HTTP schemes while permitting `https://`, `http://localhost`, `http://127.0.0.1`, and `http://[::1]`.<br>3. `SystemOneProxyBackend` & `SystemOneLanguageModel(proxyEndpoint:credential:)` end-to-end evaluation, multimodal image transmission, and per-attempt token rotation on HTTP `429` $\to$ `200`. |
-| **`GeminiFoundationModelsTests`** | 1. `GeminiLanguageModel(proxyEndpoint:credential:)` succeeds without `GEMINI_API_KEY` or `GOOGLE_API_KEY` in environment and omits `x-goog-api-key`.<br>2. Per-attempt token rotation (`token-1` on 429, `token-2` on 200).<br>3. Rejects remote `http://` proxy URLs and permits `http://127.0.0.1:5001` emulator URLs. |
-| **`OpenAIFoundationModelsTests`** | 1. `OpenAIDecisionsLanguageModel(proxyEndpoint:credential:)` succeeds without `OPENAI_API_KEY` in environment.<br>2. Per-attempt token rotation on HTTP `429` $\to$ `200` and HTTPS validation. |
+| **`GeminiDecisionsFoundationModelsTests`** | 1. `GeminiDecisionsLanguageModel(proxyEndpoint:credential:)` succeeds without `GEMINI_API_KEY` or `GOOGLE_API_KEY` in environment and omits `x-goog-api-key`.<br>2. Per-attempt token rotation (`token-1` on 429, `token-2` on 200).<br>3. Rejects remote `http://` proxy URLs and permits `http://127.0.0.1:5001` emulator URLs. |
+| **`OpenAIDecisionsFoundationModelsTests`** | 1. `OpenAIDecisionsLanguageModel(proxyEndpoint:credential:)` succeeds without `OPENAI_API_KEY` in environment.<br>2. Per-attempt token rotation on HTTP `429` $\to$ `200` and HTTPS validation. |
 | **`ClefFoundationModelsTests`** | 1. `ClefLanguageModel(proxyEndpoint:model:credential:)` attaches dynamic header per attempt and validates HTTPS / loopback. |
 | **`LayaFoundationModelsTests`** | 1. `LayaLanguageModel(proxyEndpoint:modelID:credential:)` attaches dynamic header per attempt across retries and validates HTTPS / loopback. |
 | **`JevFoundationModelsTests`** | 1. Existing `ProxyTransportTests` pass with zero modifications.<br>2. `JevLanguageModel(proxyEndpoint:credential:)` convenience initializer dispatches through `ProxyTransport` and rotates tokens on retry. |

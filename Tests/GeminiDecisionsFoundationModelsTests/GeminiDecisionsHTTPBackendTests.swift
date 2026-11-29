@@ -1,7 +1,7 @@
 import Testing
 import Foundation
 import SystemOneCore
-@testable import GeminiFoundationModels
+@testable import GeminiDecisionsFoundationModels
 
 // MARK: - Mock URLProtocol for GeminiDecisionsHTTPBackendTests
 

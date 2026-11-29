@@ -18,11 +18,11 @@ import Foundation
 @_exported import ClefFoundationModels
 #endif
 
-#if canImport(OpenAIFoundationModels)
-@_exported import OpenAIFoundationModels
+#if canImport(OpenAIDecisionsFoundationModels)
+@_exported import OpenAIDecisionsFoundationModels
 #endif
 
-#if canImport(GeminiFoundationModels)
-@_exported import GeminiFoundationModels
+#if canImport(GeminiDecisionsFoundationModels)
+@_exported import GeminiDecisionsFoundationModels
 #endif
 

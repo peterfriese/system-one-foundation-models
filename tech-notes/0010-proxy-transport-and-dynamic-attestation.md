@@ -2,7 +2,7 @@
 
 - **Date**: 2026-09-26 (Updated 2026-11-12)
 - **Author**: Peter Friese
-- **Framework**: `FoundationModels` (iOS 27.0+, macOS 27.0+, visionOS 27.0+), `SystemOneCore`, `GeminiFoundationModels`, `OpenAIFoundationModels`, `ClefFoundationModels`, `LayaFoundationModels`, `JevFoundationModels`
+- **Framework**: `FoundationModels` (iOS 27.0+, macOS 27.0+, visionOS 27.0+), `SystemOneCore`, `GeminiDecisionsFoundationModels`, `OpenAIDecisionsFoundationModels`, `ClefFoundationModels`, `LayaFoundationModels`, `JevFoundationModels`
 - **Upstream**: Apple App Attest (`DeviceCheck`), Firebase App Check, Cloudflare Turnstile / Access, OAuth 2.0 / OIDC, Google Gemini Decisions (`gemini-decision-1`), OpenAI Decisions (`gpt-6-luna`), Cloudflare Clef, TypeSafe AI Jev, Laya (`laya-serve`)
 
 ---
@@ -17,7 +17,7 @@ To eliminate this threat vector, mobile clients must route their decision querie
 
 Historically, bridging this flow across all System One providers presented three architectural challenges:
 1. **The Dependency Dilemma (Tech Note 0005):** As documented in [Tech Note 0005](0005-spm-dependency-isolation-and-vendor-transports.md), `SystemOneFoundationModels` enforces a strict mandate of **Zero External Third-Party Runtime Dependencies**. Directly linking vendor SDKs (e.g., `firebase-ios-sdk`, AWS SDK, or Auth0) in `Package.swift` would force all consumers to resolve large transitive dependency trees, increasing clean build times from ~1 second to over 45 seconds.
-2. **Provider Asymmetry & Boilerplate:** Initially, only `JevFoundationModels` supported dynamic reverse-proxy credentials via `ProxyTransport`. Developers using `GeminiLanguageModel`, `OpenAILanguageModel`, `ClefLanguageModel`, `LayaLanguageModel`, or vendor-agnostic `SystemOneLanguageModel` needed the same zero-dependency, retry-aware credential abstraction without duplicating transport boilerplate.
+2. **Provider Asymmetry & Boilerplate:** Initially, only `JevFoundationModels` supported dynamic reverse-proxy credentials via `ProxyTransport`. Developers using `GeminiDecisionsLanguageModel`, `OpenAIDecisionsLanguageModel`, `ClefLanguageModel`, `LayaLanguageModel`, or vendor-agnostic `SystemOneLanguageModel` needed the same zero-dependency, retry-aware credential abstraction without duplicating transport boilerplate.
 3. **Token Rotation & Stale Retries:** Authenticated gateways frequently rely on dynamic, short-lived, or consumable credentials:
    - **Apple App Attest / Firebase App Check tokens:** Valid for up to 1 hour, or consumable single-use tokens valid for a single request (`limitedUseToken()`).
    - **OAuth 2.0 / OIDC access tokens:** Ephemeral bearer tokens subject to automated refresh cycles.
@@ -52,7 +52,7 @@ public struct ProxyCredential: Sendable, Hashable {
 ```
 
 In `JevFoundationModels`, `ProxyTransport.Credential` is a `public typealias Credential = ProxyCredential`, preserving 100% source compatibility with existing `ProxyTransport` code while unifying all 6 hosted providers:
-- **Pattern A (Provider Passthrough Proxy):** `GeminiLanguageModel`, `OpenAILanguageModel`, `ClefLanguageModel`, `LayaLanguageModel`, and `JevLanguageModel` each accept `(proxyEndpoint: URL, credential: ProxyCredential, ...)` or an inline trailing closure `(proxyEndpoint: URL, ..., authorize: { request in ... })`, dispatching the provider's native wire format (`GeminiDecisionsRequest`, `OpenAIDecisionsRequest`, `SystemOneRequest`, `JevRequest`) to your proxy without requiring local API keys.
+- **Pattern A (Provider Passthrough Proxy):** `GeminiDecisionsLanguageModel`, `OpenAIDecisionsLanguageModel`, `ClefLanguageModel`, `LayaLanguageModel`, and `JevLanguageModel` each accept `(proxyEndpoint: URL, credential: ProxyCredential, ...)` or an inline trailing closure `(proxyEndpoint: URL, ..., authorize: { request in ... })`, dispatching the provider's native wire format (`GeminiDecisionsRequest`, `OpenAIDecisionsRequest`, `SystemOneRequest`, `JevRequest`) to your proxy without requiring local API keys.
 - **Pattern B (Vendor-Agnostic Gateway via `SystemOneProxyBackend`):** `SystemOneLanguageModel(proxyEndpoint:credential:modelID:)` dispatches canonical `SystemOneRequest` payloads (including multimodal vision attachments) via `SystemOneProxyBackend`, allowing your backend gateway to route or fail over between `gemini-decision-1`, `gpt-6-luna`, `clef`, `jev-latest`, and `laya-serve` server-side.
 - **Fail-Closed Endpoint Validation (`ProxyEndpointValidator`):** All proxy-configured backends validate that `proxyEndpoint` uses `https://` for remote hosts, permitting `http://` strictly for local loopback emulators (`localhost`, `127.0.0.1`, `::1`, `[::1]`).
 
@@ -146,14 +146,14 @@ This delivers the ideal balance:
 
 ## Implications & Call-Site Design
 
-### 1. Universal Provider Passthrough with `.appCheck` (`GeminiLanguageModel`, `OpenAILanguageModel`, `ClefLanguageModel`, `LayaLanguageModel`, `JevLanguageModel`)
+### 1. Universal Provider Passthrough with `.appCheck` (`GeminiDecisionsLanguageModel`, `OpenAIDecisionsLanguageModel`, `ClefLanguageModel`, `LayaLanguageModel`, `JevLanguageModel`)
 
 All hosted System One language models accept `proxyEndpoint` and `credential: .appCheck { ... }` (or `.header`, `.bearer`, `.custom`), allowing your mobile app to call any upstream provider through your Cloud Function / Worker gateway with zero embedded secrets:
 
 ```swift
 import FoundationModels
-import GeminiFoundationModels
-import OpenAIFoundationModels
+import GeminiDecisionsFoundationModels
+import OpenAIDecisionsFoundationModels
 import ClefFoundationModels
 import LayaFoundationModels
 import JevFoundationModels
@@ -164,13 +164,13 @@ let appCheckCredential = ProxyCredential.appCheck {
 }
 
 // 1. Google Gemini Decisions (gemini-decision-1) via proxy
-let gemini = GeminiLanguageModel(
+let gemini = GeminiDecisionsLanguageModel(
     proxyEndpoint: URL(string: "https://my-gateway.run.app/gemini/decisions")!,
     credential: appCheckCredential
 )
 
 // 2. OpenAI Decisions (gpt-6-luna) via proxy
-let openai = OpenAILanguageModel(
+let openai = OpenAIDecisionsLanguageModel(
     proxyEndpoint: URL(string: "https://my-gateway.run.app/openai/decisions")!,
     credential: appCheckCredential
 )
@@ -214,7 +214,7 @@ let gatewayModel = SystemOneLanguageModel(
 )
 
 // Inline trailing-closure `authorize:` (available on all hosted LanguageModel types)
-let multiHeaderModel = GeminiLanguageModel(
+let multiHeaderModel = GeminiDecisionsLanguageModel(
     proxyEndpoint: URL(string: "https://api.mycompany.com/v1/gemini")!
 ) { request in
     let appCheck = try await AppCheck.appCheck().token(forcingRefresh: false).token
@@ -229,7 +229,7 @@ let multiHeaderModel = GeminiLanguageModel(
 For enterprise internal apps communicating with a private ingress gateway requiring dynamic user tokens:
 
 ```swift
-let oauthModel = OpenAILanguageModel(
+let oauthModel = OpenAIDecisionsLanguageModel(
     proxyEndpoint: URL(string: "https://gateway.internal.company.com/v1/decisions")!,
     credential: .bearer {
         // Asynchronously retrieves or refreshes user session token on every attempt

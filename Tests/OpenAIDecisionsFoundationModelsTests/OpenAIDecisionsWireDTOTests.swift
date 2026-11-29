@@ -1,6 +1,6 @@
 import Testing
 import Foundation
-@testable import OpenAIFoundationModels
+@testable import OpenAIDecisionsFoundationModels
 
 @Suite("OpenAI Decisions Wire DTO Tests")
 struct OpenAIDecisionsWireDTOTests {

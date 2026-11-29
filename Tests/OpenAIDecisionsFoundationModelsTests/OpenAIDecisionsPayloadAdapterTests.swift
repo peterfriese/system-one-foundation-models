@@ -1,7 +1,7 @@
 import Testing
 import Foundation
 import SystemOneCore
-@testable import OpenAIFoundationModels
+@testable import OpenAIDecisionsFoundationModels
 
 @Suite("OpenAI Decisions Payload Adapter Tests")
 struct OpenAIDecisionsPayloadAdapterTests {

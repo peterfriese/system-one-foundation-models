@@ -7,6 +7,46 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [0.5.0] - 2026-11-29
+
+### Breaking Changes
+
+- **Eliminated System 1 / System 2 Naming Collisions**:
+  - Removed shorthand `typealias GeminiLanguageModel` and `typealias OpenAILanguageModel` so applications can combine Apple Foundation Models System 2 generative providers (such as `GeminiLanguageModel` from `firebase-ios-sdk`) with System 1 decision providers in the same file or target without type ambiguity. Canonical public types are `GeminiDecisionsLanguageModel` and `OpenAIDecisionsLanguageModel`.
+  - Renamed library products, targets, and test targets to make Decisions explicit:
+    - `GeminiFoundationModels` → `GeminiDecisionsFoundationModels` (test target: `GeminiDecisionsFoundationModelsTests`)
+    - `OpenAIFoundationModels` → `OpenAIDecisionsFoundationModels` (test target: `OpenAIDecisionsFoundationModelsTests`)
+  - Swift 6.1 Package Trait names (`"Gemini"`, `"OpenAI"`, `"Remote"`, `"All"`) remain unchanged.
+  - **Migration**:
+    ```swift
+    // Package.swift: .product(name: "GeminiDecisionsFoundationModels", package: "SystemOneFoundationModels") // or "OpenAIDecisionsFoundationModels"
+    import GeminiDecisionsFoundationModels // or OpenAIDecisionsFoundationModels
+    let model = GeminiDecisionsLanguageModel(apiKey: apiKey) // or OpenAIDecisionsLanguageModel(apiKey: apiKey)
+    ```
+
+### Added
+
+- **Google Gemini Decisions API (`gemini-decision-1`) Model Support (`GeminiDecisionsFoundationModels`)** (#17):
+  - Added native Apple Foundation Models bridge for Google's non-autoregressive Gemini Decisions API (`POST https://generativelanguage.googleapis.com/v1beta/decisions`) powered by `gemini-decision-1` (256K-token context window, up to 1,000 concurrent questions per pass, zero output token billing).
+  - Implemented `GeminiDecisionsLanguageModel`, `GeminiDecisionsExecutor`, `GeminiDecisionsHTTPBackend`, `GeminiDecisionsPayloadAdapter` (with multimodal flat typed `input` items: `type: "text"` / `type: "image"`), `GeminiDecisionsEndpoint`, `GeminiDecisionsWireDTOs`, and `MockGeminiDecisionsBackend`.
+  - Added the `Gemini` Swift 6.1 Package Trait (included in `Remote` and `All` composites), standalone `gemini-demo` CLI (`Examples/GeminiDemo/`), Tech Note 0018 (`tech-notes/0018-gemini-decisions-api-architecture.md`), PRD, and ADR.
+  - Integrated `.geminiDecisions` as the 8th selectable backend in `MailTriageApp` (`AppCore`, `AppUI`, `BenchmarkCLI`) with multimodal attachment triage, Keychain/environment credential resolution, active health probing, and single-pass `CGImage` downscaling with compact PNG/JPEG encoding optimization in `TranscriptAttachmentExtractor`.
+
+- **Universal Zero-Dependency `ProxyCredential` & `SystemOneProxyBackend`** (#18):
+  - Added unified dynamic proxy credentials (`ProxyCredential.appCheck`, `.header`, `.bearer`, `.custom`) and fail-closed `ProxyEndpointValidator` (enforcing HTTPS on remote endpoints while permitting loopback HTTP for local development servers/emulators) with zero third-party SDK dependencies.
+  - Implemented vendor-agnostic `SystemOneProxyBackend` and upgraded `SystemOneLanguageModel` / `SystemOneExecutor` with multimodal vision attachment extraction.
+  - Added Pattern A proxy initializers (`proxyEndpoint:` / `credential:` and trailing-closure `authorize:`) across all hosted decision model providers (`SystemOneLanguageModel`, `GeminiDecisionsLanguageModel`, `OpenAIDecisionsLanguageModel`, `ClefLanguageModel`, `LayaLanguageModel`, and `JevLanguageModel`), unifying `ProxyTransport.Credential` via typealias.
+  - Evaluates credential injection per attempt inside the `RetryPolicy` retry loop for replay-safe single-use attestation tokens (such as Firebase App Check `limitedUseToken()`) and maps local credential errors and HTTP `401` / `403` proxy responses to fail-fast, non-retryable `SystemOneError.authenticationFailed`.
+
+### Changed & Docs
+
+- **Hardened Agent Skills** (#10):
+  - Updated Jev & System One agent skills (`skills/jev-foundation-models/SKILL.md`, `skills/system-one-foundation-models/SKILL.md`) for Firebase App Check security, `RetryPolicy`, and multi-backend APIs.
+- **Module Rename Synchronization Across Umbrella, Demos, Apps & Docs**:
+  - Updated umbrella re-exports (`SystemOneFoundationModels`), CLI demos (`Examples/GeminiDemo`, `Examples/OpenAIDemo`), `MailTriageApp` (`AppCore`), agent skills, tech notes (`0010`, `0017`, `0018`), PRDs/ADRs, and documentation (`README.md`, `docs/getting-started.md`, `docs/mobile-security.md`) for `GeminiDecisionsFoundationModels` and `OpenAIDecisionsFoundationModels`.
+
+---
+
 ## [0.4.0] - 2026-10-09
 
 ### Added
@@ -220,6 +260,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - CLI demonstration tools: `ticket-triage-demo`, `duplicate-article-demo`, and `file-organizer-demo`.
 - Technical notes 0001 (`tech-notes/0001-afm-decision-model-bridging.md`) and 0002 (`tech-notes/0002-foundationmodels-generation-quirks.md`).
 
+[0.5.0]: https://github.com/peterfriese/system-one-foundation-models/compare/0.4.0...0.5.0
 [0.4.0]: https://github.com/peterfriese/system-one-foundation-models/compare/0.3.0...0.4.0
 [0.3.0]: https://github.com/peterfriese/system-one-foundation-models/compare/0.2.0...0.3.0
 [0.2.0]: https://github.com/peterfriese/system-one-foundation-models/compare/0.1.0...0.2.0

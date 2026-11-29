@@ -1,7 +1,7 @@
 import Testing
 import Foundation
 import SystemOneCore
-@testable import OpenAIFoundationModels
+@testable import OpenAIDecisionsFoundationModels
 
 // MARK: - Mock URLProtocol for OpenAIDecisionsHTTPBackendTests
 

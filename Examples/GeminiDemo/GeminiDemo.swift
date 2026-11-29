@@ -1,7 +1,7 @@
 import Foundation
 import FoundationModels
 import SystemOneCore
-import GeminiFoundationModels
+import GeminiDecisionsFoundationModels
 
 // MARK: - @Generable Decision Schema
 

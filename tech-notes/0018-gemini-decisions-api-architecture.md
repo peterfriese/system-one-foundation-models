@@ -2,7 +2,7 @@
 
 - **Date**: 2026-11-11
 - **Author**: Peter Friese
-- **Framework**: `FoundationModels` (iOS 27.0+, macOS 27.0+, visionOS 27.0+), `SystemOneCore`, `GeminiFoundationModels`
+- **Framework**: `FoundationModels` (iOS 27.0+, macOS 27.0+, visionOS 27.0+), `SystemOneCore`, `GeminiDecisionsFoundationModels`
 - **Upstream**: Google Gemini Decisions API (`POST https://generativelanguage.googleapis.com/v1beta/decisions`), `gemini-decision-1`
 
 ---
@@ -24,7 +24,7 @@ Google's **Gemini Decisions API** (`POST https://generativelanguage.googleapis.c
 - Priced at **$0.10 per 1M input tokens** and **$0.00 per 1M output tokens** (`output_tokens: 0` / `candidatesTokenCount: 0`).
 - Uses native System One dictionary-keyed `questions: [String: Question]` and `answers: [String: Answer]` wire structures (`noul`, `choice`, `score`).
 
-This tech note documents the wire protocol, dictionary-keyed primitive alignment, flat typed multimodal `input` array (`[{"type": "text", ...}, {"type": "image", "mime_type": ..., "data": ...}]`) raw Base64 extraction (with legacy `parts` / `inline_data` decode fallback), `usage` vs. `usageMetadata` normalization, and Google RPC error envelope handling in `GeminiFoundationModels`.
+This tech note documents the wire protocol, dictionary-keyed primitive alignment, flat typed multimodal `input` array (`[{"type": "text", ...}, {"type": "image", "mime_type": ..., "data": ...}]`) raw Base64 extraction (with legacy `parts` / `inline_data` decode fallback), `usage` vs. `usageMetadata` normalization, and Google RPC error envelope handling in `GeminiDecisionsFoundationModels`.
 
 ---
 
@@ -103,12 +103,12 @@ Error responses from `generativelanguage.googleapis.com` follow the Google Cloud
 
 ## Implications
 
-1. **Drop-In Apple Foundation Models Ergonomics**: Developers can initialize `GeminiDecisionsLanguageModel()` (or `GeminiLanguageModel()`) and pass it directly to `LanguageModelSession`:
+1. **Drop-In Apple Foundation Models Ergonomics**: Developers can initialize `GeminiDecisionsLanguageModel()` and pass it directly to `LanguageModelSession`:
    ```swift
-   let session = LanguageModelSession(model: GeminiLanguageModel())
+   let session = LanguageModelSession(model: GeminiDecisionsLanguageModel())
    let response = try await session.respond(to: prompt, generating: ExpenseAuditDecision.self)
    ```
-2. **Swift 6.1 Package Trait Isolation**: The `Gemini` trait enables `GeminiFoundationModels` in both `Remote` and `All` trait bundles while keeping `OnDevice` builds free of remote client code.
+2. **Swift 6.1 Package Trait Isolation**: The `Gemini` trait enables `GeminiDecisionsFoundationModels` in both `Remote` and `All` trait bundles while keeping `OnDevice` builds free of remote client code.
 3. **Hermetic Offline Testing**: `MockGeminiDecisionsBackend` records both `lastRequest: SystemOneRequest?` and `lastGeminiRequest: GeminiDecisionsRequest?`, enabling complete offline unit testing of multimodal typed `ContentItem` arrays (with legacy `parts`/`inline_data` decode fallback) and `@Generable` synthesis.
 
 ---
@@ -117,9 +117,9 @@ Error responses from `generativelanguage.googleapis.com` follow the Google Cloud
 
 - `docs/prd/PRD-2026-11-11-gemini-decisions-models.md`
 - `docs/architecture/ADR-2026-11-11-01-gemini-decisions-models-integration.md`
-- `Sources/GeminiFoundationModels/GeminiDecisionsEndpoint.swift`
-- `Sources/GeminiFoundationModels/GeminiDecisionsWireDTOs.swift`
-- `Sources/GeminiFoundationModels/GeminiDecisionsPayloadAdapter.swift`
-- `Sources/GeminiFoundationModels/GeminiDecisionsHTTPBackend.swift`
-- `Sources/GeminiFoundationModels/GeminiDecisionsLanguageModel.swift`
-- `Sources/GeminiFoundationModels/GeminiDecisionsExecutor.swift`
+- `Sources/GeminiDecisionsFoundationModels/GeminiDecisionsEndpoint.swift`
+- `Sources/GeminiDecisionsFoundationModels/GeminiDecisionsWireDTOs.swift`
+- `Sources/GeminiDecisionsFoundationModels/GeminiDecisionsPayloadAdapter.swift`
+- `Sources/GeminiDecisionsFoundationModels/GeminiDecisionsHTTPBackend.swift`
+- `Sources/GeminiDecisionsFoundationModels/GeminiDecisionsLanguageModel.swift`
+- `Sources/GeminiDecisionsFoundationModels/GeminiDecisionsExecutor.swift`

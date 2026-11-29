@@ -17,7 +17,7 @@ metadata:
 # Jev Foundation Models Bridge
 
 > [!TIP]
-> **Modern Multi-Backend Standard**: For projects combining TypeSafe Jev with on-device Core ML (`LayaOnDevice`), self-hosted `laya-serve` (`LayaFoundationModels`), Cloudflare Clef multimodal (`ClefFoundationModels`), OpenAI Decisions (`OpenAIFoundationModels`), Google Gemini Decisions (`GeminiFoundationModels`), or vendor-agnostic gateways (`SystemOneLanguageModel`), refer to the unified `system-one-foundation-models` skill. This skill focuses on TypeSafe Jev cloud evaluation, `RetryPolicy` resilience, and hardened App Check reverse-proxy architectures.
+> **Modern Multi-Backend Standard**: For projects combining TypeSafe Jev with on-device Core ML (`LayaOnDevice`), self-hosted `laya-serve` (`LayaFoundationModels`), Cloudflare Clef multimodal (`ClefFoundationModels`), OpenAI Decisions (`OpenAIDecisionsFoundationModels`), Google Gemini Decisions (`GeminiDecisionsFoundationModels`), or vendor-agnostic gateways (`SystemOneLanguageModel`), refer to the unified `system-one-foundation-models` skill. This skill focuses on TypeSafe Jev cloud evaluation, `RetryPolicy` resilience, and hardened App Check reverse-proxy architectures.
 
 This skill guides the design, implementation, and testing of applications integrating **TypeSafe AI's Jev System One decision model** via **Apple's Foundation Models framework** (`FoundationModels`) in Swift 6.
 

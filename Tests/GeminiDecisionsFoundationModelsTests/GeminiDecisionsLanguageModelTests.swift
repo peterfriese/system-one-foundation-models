@@ -4,7 +4,7 @@ import CoreGraphics
 import UniformTypeIdentifiers
 import FoundationModels
 import SystemOneCore
-@testable import GeminiFoundationModels
+@testable import GeminiDecisionsFoundationModels
 
 // MARK: - Test @Generable Schemas
 
@@ -33,9 +33,9 @@ struct GeminiExpenseAuditDecision: Sendable {
 @Suite("Google Gemini Decisions Language Model Tests")
 struct GeminiDecisionsLanguageModelTests {
 
-    @Test("GeminiDecisionsLanguageModel and GeminiLanguageModel typealias advertise guidedGeneration and vision")
+    @Test("GeminiDecisionsLanguageModel advertises guidedGeneration and vision")
     func testCapabilities() {
-        let model: GeminiLanguageModel = GeminiDecisionsLanguageModel(backend: MockGeminiDecisionsBackend())
+        let model = GeminiDecisionsLanguageModel(backend: MockGeminiDecisionsBackend())
         #expect(model.capabilities.contains(.guidedGeneration))
         #expect(model.capabilities.contains(.vision))
     }
@@ -177,10 +177,10 @@ struct GeminiDecisionsLanguageModelTests {
         }
     }
 
-    @Test("Ergonomic shortcuts: session.probability, session.choice, and session.score work with GeminiLanguageModel")
+    @Test("Ergonomic shortcuts: session.probability, session.choice, and session.score work with GeminiDecisionsLanguageModel")
     func testErgonomicShortcuts() async throws {
         let mockBackend = MockGeminiDecisionsBackend()
-        let model = GeminiLanguageModel(backend: mockBackend)
+        let model = GeminiDecisionsLanguageModel(backend: mockBackend)
         let session = LanguageModelSession(model: model)
 
         let prob = try await session.probability(
@@ -208,13 +208,13 @@ struct GeminiDecisionsLanguageModelTests {
     @Test("GeminiDecisionsLanguageModel supports proxyEndpoint with credential and trailing-closure authorize")
     func testProxyEndpointInitializers() {
         let proxyURL = URL(string: "https://us-central1-myapp.cloudfunctions.net/geminiProxy")!
-        let model1 = GeminiLanguageModel(
+        let model1 = GeminiDecisionsLanguageModel(
             proxyEndpoint: proxyURL,
             credential: .appCheck { "token-1" }
         )
         #expect(model1.executorConfiguration.endpoint.url == proxyURL)
 
-        let model2 = GeminiLanguageModel(proxyEndpoint: proxyURL) { request in
+        let model2 = GeminiDecisionsLanguageModel(proxyEndpoint: proxyURL) { request in
             request.setValue("token-2", forHTTPHeaderField: "X-Firebase-AppCheck")
         }
         #expect(model2.executorConfiguration.endpoint.url == proxyURL)

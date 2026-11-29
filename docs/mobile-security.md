@@ -1,6 +1,6 @@
 # Secure Mobile Deployments: Universal `ProxyCredential`, Firebase App Check & Apple App Attest
 
-This guide details how to securely deploy **System One Foundation Models** (`GeminiLanguageModel`, `OpenAILanguageModel`, `ClefLanguageModel`, `LayaLanguageModel`, `JevLanguageModel`, and vendor-agnostic `SystemOneLanguageModel`) in client-side Apple applications (iOS, iPadOS, macOS, visionOS) using **`ProxyCredential`**, **Firebase App Check**, and **Apple App Attest** (`DeviceCheck`).
+This guide details how to securely deploy **System One Foundation Models** (`GeminiDecisionsLanguageModel`, `OpenAIDecisionsLanguageModel`, `ClefLanguageModel`, `LayaLanguageModel`, `JevLanguageModel`, and vendor-agnostic `SystemOneLanguageModel`) in client-side Apple applications (iOS, iPadOS, macOS, visionOS) using **`ProxyCredential`**, **Firebase App Check**, and **Apple App Attest** (`DeviceCheck`).
 
 ---
 
@@ -129,7 +129,7 @@ function forwardUpstreamHeaders(upstream: globalThis.Response, res: Response): v
   }
 }
 
-// Pattern A: Provider Passthrough Proxy for GeminiLanguageModel (used in Step 5 below)
+// Pattern A: Provider Passthrough Proxy for GeminiDecisionsLanguageModel (used in Step 5 below)
 export const geminiDecisions = onRequest(
   {
     cors: false,
@@ -279,7 +279,7 @@ struct MyApp: App {
 
 ### Step 4: Configure Universal `ProxyCredential` Across Any System One Model
 
-`SystemOneCore` provides **`ProxyCredential`** and **`SystemOneProxyBackend`** so you can authenticate against your reverse proxy with **any** hosted System One model (`GeminiLanguageModel`, `OpenAILanguageModel`, `ClefLanguageModel`, `LayaLanguageModel`, `JevLanguageModel`, or vendor-agnostic `SystemOneLanguageModel`).
+`SystemOneCore` provides **`ProxyCredential`** and **`SystemOneProxyBackend`** so you can authenticate against your reverse proxy with **any** hosted System One model (`GeminiDecisionsLanguageModel`, `OpenAIDecisionsLanguageModel`, `ClefLanguageModel`, `LayaLanguageModel`, `JevLanguageModel`, or vendor-agnostic `SystemOneLanguageModel`).
 
 > **Zero Third-Party Runtime Dependencies via Closure Injection:**
 > `SystemOneFoundationModels` maintains a strict mandate of **Zero External Third-Party Runtime Dependencies** ([Tech Note 0005](../tech-notes/0005-spm-dependency-isolation-and-vendor-transports.md)). Rather than forcing all package consumers to compile Google Firebase or Apple DeviceCheck SDKs, `ProxyCredential` uses dynamic closure injection (`.appCheck`, `.header`, `.bearer`, `.custom`, or inline `authorize:` trailing closures).
@@ -293,8 +293,8 @@ Every hosted provider model accepts `proxyEndpoint: URL` and `credential: ProxyC
 ```swift
 import Foundation
 import FirebaseAppCheck
-import GeminiFoundationModels
-import OpenAIFoundationModels
+import GeminiDecisionsFoundationModels
+import OpenAIDecisionsFoundationModels
 import ClefFoundationModels
 import LayaFoundationModels
 import JevFoundationModels
@@ -307,13 +307,13 @@ let appCheckCredential = ProxyCredential.appCheck {
 }
 
 // 1. Google Gemini Decisions (gemini-decision-1)
-let gemini = GeminiLanguageModel(
+let gemini = GeminiDecisionsLanguageModel(
     proxyEndpoint: proxyBaseURL.appending(path: "geminiDecisions"),
     credential: appCheckCredential
 )
 
 // 2. OpenAI Decisions (gpt-6-luna)
-let openai = OpenAILanguageModel(
+let openai = OpenAIDecisionsLanguageModel(
     proxyEndpoint: proxyBaseURL.appending(path: "openaiDecisions"),
     credential: appCheckCredential
 )
@@ -363,7 +363,7 @@ let model = SystemOneLanguageModel(
 When your gateway requires multiple dynamic headers (e.g., `X-Firebase-AppCheck` for device attestation plus `Authorization: Bearer` for user identity), use `.custom` or the inline `authorize:` trailing-closure initializer available on all hosted `LanguageModel` types:
 
 ```swift
-let gemini = GeminiLanguageModel(
+let gemini = GeminiDecisionsLanguageModel(
     proxyEndpoint: URL(string: "https://us-central1-myproject.cloudfunctions.net/geminiDecisions")!
 ) { request in
     let appCheckToken = try await AppCheck.appCheck().token(forcingRefresh: false).token
@@ -376,7 +376,7 @@ let gemini = GeminiLanguageModel(
 #### Single-Use Consumable Tokens (Replay-protected, recommended for high-value decisions)
 
 ```swift
-let replayProtectedModel = GeminiLanguageModel(
+let replayProtectedModel = GeminiDecisionsLanguageModel(
     proxyEndpoint: URL(string: "https://us-central1-myproject.cloudfunctions.net/geminiDecisions")!,
     credential: .appCheck {
         try await AppCheck.appCheck().limitedUseToken().token
@@ -392,12 +392,12 @@ At your application call site, pass your proxy-configured model to standard Appl
 
 ```swift
 import FoundationModels
-import GeminiFoundationModels
+import GeminiDecisionsFoundationModels
 import FirebaseAppCheck
 
-// 1. Configure GeminiLanguageModel (or OpenAI / Clef / Laya / Jev / SystemOneLanguageModel) with .appCheck
+// 1. Configure GeminiDecisionsLanguageModel (or OpenAI / Clef / Laya / Jev / SystemOneLanguageModel) with .appCheck
 // No API key is needed on the client — key injection happens server-side in the Cloud Function
-let gemini = GeminiLanguageModel(
+let gemini = GeminiDecisionsLanguageModel(
     proxyEndpoint: URL(string: "https://us-central1-myproject.cloudfunctions.net/geminiDecisions")!,
     credential: .appCheck {
         try await AppCheck.appCheck().token(forcingRefresh: false).token
@@ -545,7 +545,7 @@ Firebase App Check provides **Limited-Use Tokens** designed for replay protectio
 3. **Configure Swift Client:**
    Initialize any hosted `LanguageModel` with `.appCheck` and `limitedUseToken()`:
    ```swift
-   let model = GeminiLanguageModel(
+   let model = GeminiDecisionsLanguageModel(
        proxyEndpoint: proxyURL,
        credential: .appCheck {
            try await AppCheck.appCheck().limitedUseToken().token

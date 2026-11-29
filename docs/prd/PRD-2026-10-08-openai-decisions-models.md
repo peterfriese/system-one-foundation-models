@@ -108,7 +108,7 @@ This PRD formalizes the product requirements, user personas, functional specific
 
 - **US-7 (SPM Trait Isolation & Hermetic Testing)**:
   - **As a** developer focused on modularity and CI reliability,
-  - **I want** OpenAI support packaged under an optional SPM trait (`OpenAI`) in a decoupled target (`OpenAIFoundationModels`), accompanied by a `MockOpenAIDecisionsBackend`,
+  - **I want** OpenAI support packaged under an optional SPM trait (`OpenAI`) in a decoupled target (`OpenAIDecisionsFoundationModels`), accompanied by a `MockOpenAIDecisionsBackend`,
   - **So that** my automated unit tests run completely offline without requiring live OpenAI API keys or incurring token charges.
 
 ---
@@ -315,7 +315,7 @@ The Decisions API explicitly restricts image inputs to inline Data URLs.
    - Requests made without a `@Generable` schema shall throw `SystemOneError.structuredOutputRequired`. Unstructured chat completion is strictly prohibited.
 
 ### FR-3: Backend & Transport Architecture
-The target `OpenAIFoundationModels` shall provide modular backend components conforming to `OpenAIDecisionsBackend`:
+The target `OpenAIDecisionsFoundationModels` shall provide modular backend components conforming to `OpenAIDecisionsBackend`:
 
 ```
                            +-------------------------------+
@@ -381,8 +381,8 @@ The target `OpenAIFoundationModels` shall provide modular backend components con
 
 ### FR-5: Package Architecture, SPM Traits & Dependency Hygiene
 1. **Target Isolation**:
-   - New target: `OpenAIFoundationModels` depending strictly on `SystemOneCore`.
-   - New library product: `OpenAIFoundationModels`.
+   - New target: `OpenAIDecisionsFoundationModels` depending strictly on `SystemOneCore`.
+   - New library product: `OpenAIDecisionsFoundationModels`.
    - Zero third-party runtime package dependencies. Uses pure Apple standard libraries (`Foundation`, `FoundationModels`, `UniformTypeIdentifiers`).
 2. **Package Traits**:
    - Define new trait:
@@ -402,7 +402,7 @@ The target `OpenAIFoundationModels` shall provide modular backend components con
      ```
    - Update `SystemOneFoundationModels` umbrella target with conditional dependency:
      ```swift
-     .target(name: "OpenAIFoundationModels", condition: .when(traits: ["OpenAI"]))
+     .target(name: "OpenAIDecisionsFoundationModels", condition: .when(traits: ["OpenAI"]))
      ```
 
 ### FR-6: Resilience, Rate Limiting & Confidence Routing
@@ -486,7 +486,7 @@ The target `OpenAIFoundationModels` shall provide modular backend components con
 
 ### AC-6: Swift 6 Strict Concurrency, SPM Trait Isolation & Offline Determinism
 - **Scenario 6.1**: Strict Concurrency Compilation
-  - **Given** the `OpenAIFoundationModels` target compiled with `-strict-concurrency=complete` in Swift 6.1,
+  - **Given** the `OpenAIDecisionsFoundationModels` target compiled with `-strict-concurrency=complete` in Swift 6.1,
   - **When** building for macOS 27, iOS 27, and visionOS 27,
   - **Then** the build completes with zero compiler warnings and all public types conform to `Sendable`.
 - **Scenario 6.2**: Hermetic Offline Unit Testing
@@ -566,11 +566,11 @@ The target `OpenAIFoundationModels` shall provide modular backend components con
 
 ### Implementation Phasing
 
-- **Phase 1: Wire DTOs & Schema Translation Adapter (`SystemOneCore` / `OpenAIFoundationModels`)**:
+- **Phase 1: Wire DTOs & Schema Translation Adapter (`SystemOneCore` / `OpenAIDecisionsFoundationModels`)**:
   - Implement `OpenAIDecisionsRequest`, `OpenAIDecisionsQuestion`, `OpenAIDecisionsAnswer`, `OpenAIDecisionsResponse`.
   - Implement `OpenAIDecisionsPayloadAdapter` translating `SystemOneRequest` to/from OpenAI Decisions wire format.
-- **Phase 2: Target & Transport Implementation (`OpenAIFoundationModels`)**:
-  - Create target `OpenAIFoundationModels` in `Package.swift`.
+- **Phase 2: Target & Transport Implementation (`OpenAIDecisionsFoundationModels`)**:
+  - Create target `OpenAIDecisionsFoundationModels` in `Package.swift`.
   - Implement `OpenAIDecisionsLanguageModel`, `OpenAIDecisionsExecutor`, `OpenAIDecisionsConfiguration`.
   - Implement `OpenAIDecisionsHTTPBackend` with `Authorization`, `OpenAI-Organization`, and `OpenAI-Project` headers.
 - **Phase 3: Resilient Retry & Rate Limit Handling**:
@@ -578,7 +578,7 @@ The target `OpenAIFoundationModels` shall provide modular backend components con
   - Wire error mapping to `SystemOneError`.
 - **Phase 4: Hermetic Mocking & Automated Unit Tests**:
   - Implement `MockOpenAIDecisionsBackend`.
-  - Author comprehensive test suite in `Tests/OpenAIFoundationModelsTests/` covering predicate, choice, score, refusals, multimodal base64 attachments, and error states.
+  - Author comprehensive test suite in `Tests/OpenAIDecisionsFoundationModelsTests/` covering predicate, choice, score, refusals, multimodal base64 attachments, and error states.
 - **Phase 5: Package Trait Integration & Verification**:
   - Add `OpenAI` trait to `Package.swift`, update `Remote` and `All` trait groups.
   - Verify build with `flowdeck build` and tests with `flowdeck test`.

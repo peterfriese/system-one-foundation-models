@@ -5,8 +5,8 @@ import FactoryKit
 import SystemOneCore
 import JevFoundationModels
 import ClefFoundationModels
-import OpenAIFoundationModels
-import GeminiFoundationModels
+import OpenAIDecisionsFoundationModels
+import GeminiDecisionsFoundationModels
 
 /// Health status of a decision model inference backend.
 public enum BackendHealthStatus: Sendable, Equatable {

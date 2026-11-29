@@ -14,8 +14,8 @@ Evaluate strongly typed `@Generable` structs and enums against application state
 - **On-Device Core ML (`LayaOnDevice`)**: Run Laya's 322M (multilingual mmBERT) and 421M (English/typed-decisions ModernBERT) parameter models locally on the Apple Neural Engine and GPU with zero network calls.
 - **Self-Hosted HTTP (`LayaFoundationModels`)**: Connect to `laya-serve` (PR #31 merged into `NandhaKishorM/laya`) speaking the Jev-compatible `POST /v1/systemone` protocol with presets for `localhost:8000`, `localhost:8770`, and hosted `api.impossibl.com`.
 - **Cloudflare Clef (`ClefFoundationModels`)**: Run open-weight multimodal decision models—**Clef (27B)** and **Clef-Flash (9B)**—running via Cloudflare Workers AI edge, Cloudflare AI Gateway, or local runner (`Tools/ClefLocalRunner`), judging camera frames and image attachments alongside text in a single feed-forward pass.
-- **OpenAI Decisions (`OpenAIFoundationModels`)**: Non-autoregressive decision computing via OpenAI's Decisions API (`POST https://api.openai.com/v1/decisions`) powered by **`gpt-6-luna`** with ~150ms latency, zero output token billing ($0.10/1M input, $0.00 output), and enterprise multi-tenant header isolation (`OpenAI-Organization`, `OpenAI-Project`).
-- **Google Gemini Decisions (`GeminiFoundationModels`)**: High-density multimodal decision evaluation via Google's Gemini Decisions API (`POST https://generativelanguage.googleapis.com/v1beta/decisions`) powered by **`gemini-decision-1`** with up to 256K-token context, up to 1,000 concurrent questions per pass, ~150ms–250ms latency, and zero output token billing ($0.10/1M input, $0.00 output).
+- **OpenAI Decisions (`OpenAIDecisionsFoundationModels`)**: Non-autoregressive decision computing via OpenAI's Decisions API (`POST https://api.openai.com/v1/decisions`) powered by **`gpt-6-luna`** with ~150ms latency, zero output token billing ($0.10/1M input, $0.00 output), and enterprise multi-tenant header isolation (`OpenAI-Organization`, `OpenAI-Project`).
+- **Google Gemini Decisions (`GeminiDecisionsFoundationModels`)**: High-density multimodal decision evaluation via Google's Gemini Decisions API (`POST https://generativelanguage.googleapis.com/v1beta/decisions`) powered by **`gemini-decision-1`** with up to 256K-token context, up to 1,000 concurrent questions per pass, ~150ms–250ms latency, and zero output token billing ($0.10/1M input, $0.00 output).
 - **TypeSafe AI Cloud (`JevFoundationModels`)**: Full backwards-compatible support for hosted TypeSafe Jev endpoints with automated HTTP retries (`RetryPolicy`), cooperative cancellation, and confidence routing (`RoutingPolicy`).
 
 > [!WARNING]
@@ -24,7 +24,7 @@ Evaluate strongly typed `@Generable` structs and enums against application state
 >
 > **Safe Deployment Patterns:**
 > - **On-Device Core ML (`LayaOnDevice`)**: Run models locally on hardware with 100% offline privacy and zero secrets required.
-> - **Backend / Server / CLI**: Use `GeminiLanguageModel`, `OpenAILanguageModel`, `ClefLanguageModel`, `LayaLanguageModel`, or `JevLanguageModel` directly in server-side Swift services or CLI tools where environment variables remain server-side.
+> - **Backend / Server / CLI**: Use `GeminiDecisionsLanguageModel`, `OpenAIDecisionsLanguageModel`, `ClefLanguageModel`, `LayaLanguageModel`, or `JevLanguageModel` directly in server-side Swift services or CLI tools where environment variables remain server-side.
 > - **Mobile Applications with Cloud APIs**: Route mobile requests through your own authenticated reverse proxy protected by Apple App Attest and Firebase App Check using universal `ProxyCredential` (`.appCheck`, `.header`, `.bearer`, `.custom`, or inline `authorize:` closures) and `SystemOneProxyBackend` (see [Mobile Security Guide](docs/mobile-security.md), [ADR-2026-11-12-01](docs/architecture/ADR-2026-11-12-01-universal-proxy-credentials.md), and [Tech Note 0010](tech-notes/0010-proxy-transport-and-dynamic-attestation.md)).
 
 ---
@@ -60,7 +60,7 @@ Add `SystemOneFoundationModels` to your `Package.swift` or via Xcode (**File > A
 
 ```swift
 dependencies: [
-    .package(url: "https://github.com/peterfriese/system-one-foundation-models.git", from: "0.3.0")
+    .package(url: "https://github.com/peterfriese/system-one-foundation-models.git", from: "0.5.0")
 ]
 ```
 
@@ -70,16 +70,16 @@ Using Swift 6.1 Package Traits ([SE-0402](https://github.com/swiftlang/swift-evo
 
 ```swift
 // Default (TypeSafe Jev hosted cloud API):
-.package(url: "https://github.com/peterfriese/system-one-foundation-models.git", from: "0.3.0")
+.package(url: "https://github.com/peterfriese/system-one-foundation-models.git", from: "0.5.0")
 
 // On-Device only (Core ML + Apple Neural Engine, zero network/cloud code):
-.package(url: "https://github.com/peterfriese/system-one-foundation-models.git", from: "0.3.0", traits: ["OnDevice"])
+.package(url: "https://github.com/peterfriese/system-one-foundation-models.git", from: "0.5.0", traits: ["OnDevice"])
 
 // Remote only (Jev cloud, self-hosted laya-serve HTTP, Clef, OpenAI, and Gemini; no Core ML binaries):
-.package(url: "https://github.com/peterfriese/system-one-foundation-models.git", from: "0.3.0", traits: ["Remote"])
+.package(url: "https://github.com/peterfriese/system-one-foundation-models.git", from: "0.5.0", traits: ["Remote"])
 
 // All backends (Core ML, Laya HTTP, Jev cloud, Cloudflare Clef, OpenAI, and Google Gemini):
-.package(url: "https://github.com/peterfriese/system-one-foundation-models.git", from: "0.3.0", traits: ["All"])
+.package(url: "https://github.com/peterfriese/system-one-foundation-models.git", from: "0.5.0", traits: ["All"])
 ```
 
 | Trait | Type | Description |
@@ -88,8 +88,8 @@ Using Swift 6.1 Package Traits ([SE-0402](https://github.com/swiftlang/swift-evo
 | `Laya` | Model Boundary | Enables on-device Laya decision models via Core ML and Apple Neural Engine (`LayaOnDevice`) |
 | `LayaServe` | Model Boundary | Enables HTTP transport for self-hosted `laya-serve` instances (`LayaFoundationModels`) |
 | `Clef` | Model Boundary | Enables Cloudflare Clef and Clef-Flash hosted and local multimodal decision models (`ClefFoundationModels`) |
-| `OpenAI` | Model Boundary | Enables OpenAI Decisions API (`gpt-6-luna`) remote hosted client (`OpenAIFoundationModels`) |
-| `Gemini` | Model Boundary | Enables Google Gemini Decisions API (`gemini-decision-1`) remote hosted client (`GeminiFoundationModels`) |
+| `OpenAI` | Model Boundary | Enables OpenAI Decisions API (`gpt-6-luna`) remote hosted client (`OpenAIDecisionsFoundationModels`) |
+| `Gemini` | Model Boundary | Enables Google Gemini Decisions API (`gemini-decision-1`) remote hosted client (`GeminiDecisionsFoundationModels`) |
 | `OnDevice` | Persona Shorthand | Enables on-device capabilities (activates `["Laya"]`) |
 | `Remote` | Persona Shorthand | Enables remote hosted and self-hosted decision model clients (activates `["Jev", "LayaServe", "Clef", "OpenAI", "Gemini"]`) |
 | `All` | Persona Shorthand | Enables all System One model backends and transports (activates `["Jev", "Laya", "LayaServe", "Clef", "OpenAI", "Gemini"]`) |
@@ -103,8 +103,8 @@ The package is split into focused, modular targets so you only link the code and
 | `LayaOnDevice` | 100% offline inference via Core ML on Apple Neural Engine & GPU | ❌ No | ❌ No | `SystemOneCore` |
 | `LayaFoundationModels` | Connect to local (`localhost:8000`) or self-hosted `laya-serve` instances | ✅ Yes (Local/LAN) | ❌ No (Optional token) | `SystemOneCore` |
 | `ClefFoundationModels` | Multimodal decisions (Clef 27B & Clef-Flash 9B) via Cloudflare Workers AI or local runner | ✅ Yes (Workers AI or Local) | Optional (`CLOUDFLARE_API_TOKEN` for cloud) | `SystemOneCore` |
-| `OpenAIFoundationModels` | Non-autoregressive decisions via OpenAI Decisions API (`gpt-6-luna`) | ✅ Yes (Cloud HTTPS) | ✅ Yes (`OPENAI_API_KEY`) | `SystemOneCore` |
-| `GeminiFoundationModels` | Non-autoregressive multimodal decisions via Google Gemini Decisions API (`gemini-decision-1`) | ✅ Yes (Cloud HTTPS) | ✅ Yes (`GEMINI_API_KEY` or `GOOGLE_API_KEY`) | `SystemOneCore` |
+| `OpenAIDecisionsFoundationModels` | Non-autoregressive decisions via OpenAI Decisions API (`gpt-6-luna`) | ✅ Yes (Cloud HTTPS) | ✅ Yes (`OPENAI_API_KEY`) | `SystemOneCore` |
+| `GeminiDecisionsFoundationModels` | Non-autoregressive multimodal decisions via Google Gemini Decisions API (`gemini-decision-1`) | ✅ Yes (Cloud HTTPS) | ✅ Yes (`GEMINI_API_KEY` or `GOOGLE_API_KEY`) | `SystemOneCore` |
 | `JevFoundationModels` | Connect to TypeSafe AI cloud API with exponential retries | ✅ Yes (Cloud HTTPS) | ✅ Yes (`TYPESAFE_API_KEY`) | `SystemOneCore` |
 | `SystemOneCore` | Core abstractions, `@Generable` schema translation, `RoutingPolicy`, offline mocks | ❌ No | ❌ No | None |
 | `SystemOneFoundationModels` | Umbrella module bundling Core ML, Laya HTTP, Clef, OpenAI, Gemini, and Jev Cloud backends | Varies by backend | Varies by backend | All above |
@@ -179,10 +179,10 @@ let response = try await session.respond(to: prompt, generating: VisualInspectio
 #### Option E: OpenAI Decisions API (`gpt-6-luna`)
 ```swift
 import FoundationModels
-import OpenAIFoundationModels
+import OpenAIDecisionsFoundationModels
 
 // 1. Connect to OpenAI Decisions API with optional enterprise headers
-let openai = OpenAILanguageModel(
+let openai = OpenAIDecisionsLanguageModel(
     apiKey: ProcessInfo.processInfo.environment["OPENAI_API_KEY"]!,
     organization: ProcessInfo.processInfo.environment["OPENAI_ORGANIZATION"],
     project: ProcessInfo.processInfo.environment["OPENAI_PROJECT"]
@@ -195,10 +195,10 @@ let session = LanguageModelSession(model: openai)
 #### Option F: Google Gemini Decisions API (`gemini-decision-1`)
 ```swift
 import FoundationModels
-import GeminiFoundationModels
+import GeminiDecisionsFoundationModels
 
 // 1. Connect to Google Gemini Decisions API (resolves GEMINI_API_KEY or GOOGLE_API_KEY)
-let gemini = GeminiLanguageModel(
+let gemini = GeminiDecisionsLanguageModel(
     apiKey: ProcessInfo.processInfo.environment["GEMINI_API_KEY"]
 )
 
@@ -207,11 +207,11 @@ let session = LanguageModelSession(model: gemini)
 ```
 
 #### Option G: Mobile Security & Zero-Secret App Check Gateways (`ProxyCredential` & `SystemOneProxyBackend`)
-Every hosted System One model (`GeminiLanguageModel`, `OpenAILanguageModel`, `ClefLanguageModel`, `LayaLanguageModel`, `JevLanguageModel`, and vendor-agnostic `SystemOneLanguageModel`) supports dynamic, per-attempt credential injection (`.appCheck`, `.header`, `.bearer`, `.custom`, or inline `authorize:` trailing closures) with zero third-party SDK dependencies in `SystemOneFoundationModels`:
+Every hosted System One model (`GeminiDecisionsLanguageModel`, `OpenAIDecisionsLanguageModel`, `ClefLanguageModel`, `LayaLanguageModel`, `JevLanguageModel`, and vendor-agnostic `SystemOneLanguageModel`) supports dynamic, per-attempt credential injection (`.appCheck`, `.header`, `.bearer`, `.custom`, or inline `authorize:` trailing closures) with zero third-party SDK dependencies in `SystemOneFoundationModels`:
 
 ```swift
 import FoundationModels
-import GeminiFoundationModels // or OpenAIFoundationModels / ClefFoundationModels / LayaFoundationModels / JevFoundationModels
+import GeminiDecisionsFoundationModels // or OpenAIDecisionsFoundationModels / ClefFoundationModels / LayaFoundationModels / JevFoundationModels
 import FirebaseAppCheck       // or Apple App Attest / OAuth 2.0
 
 // 1. Reusable zero-dependency App Check credential (resolved on every attempt inside the retry loop)
@@ -220,7 +220,7 @@ let appCheck = ProxyCredential.appCheck {
 }
 
 // Pattern A: Provider-specific passthrough proxy (works identically across Gemini, OpenAI, Clef, Laya, and Jev)
-let gemini = GeminiLanguageModel(
+let gemini = GeminiDecisionsLanguageModel(
     proxyEndpoint: URL(string: "https://us-central1-myproject.cloudfunctions.net/geminiDecisions")!,
     credential: appCheck
 )
@@ -233,7 +233,7 @@ let gatewayModel = SystemOneLanguageModel(
 )
 
 // Or use the inline trailing-closure `authorize:` syntax for multi-header gateways (App Check + User JWT):
-let customAuthModel = OpenAILanguageModel(
+let customAuthModel = OpenAIDecisionsLanguageModel(
     proxyEndpoint: URL(string: "https://api.mycompany.com/v1/decisions")!
 ) { request in
     let attestToken = try await AppCheck.appCheck().token(forcingRefresh: false).token

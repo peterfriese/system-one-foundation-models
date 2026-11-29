@@ -3,9 +3,6 @@ import FoundationModels
 import UniformTypeIdentifiers
 @_exported import SystemOneCore
 
-/// Ergonomic shorthand alias for `OpenAIDecisionsLanguageModel`.
-public typealias OpenAILanguageModel = OpenAIDecisionsLanguageModel
-
 /// An Apple Foundation Models provider for the OpenAI Decisions API (`gpt-6-luna`).
 ///
 /// See tech-notes/0017-openai-decisions-api-architecture.md

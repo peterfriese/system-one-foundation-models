@@ -34,12 +34,12 @@ let package = Package(
             targets: ["ClefFoundationModels"]
         ),
         .library(
-            name: "OpenAIFoundationModels",
-            targets: ["OpenAIFoundationModels"]
+            name: "OpenAIDecisionsFoundationModels",
+            targets: ["OpenAIDecisionsFoundationModels"]
         ),
         .library(
-            name: "GeminiFoundationModels",
-            targets: ["GeminiFoundationModels"]
+            name: "GeminiDecisionsFoundationModels",
+            targets: ["GeminiDecisionsFoundationModels"]
         ),
         .executable(
             name: "ticket-triage-demo",
@@ -132,8 +132,8 @@ let package = Package(
                 .target(name: "LayaFoundationModels", condition: .when(traits: ["LayaServe"])),
                 .target(name: "LayaOnDevice", condition: .when(traits: ["Laya"])),
                 .target(name: "ClefFoundationModels", condition: .when(traits: ["Clef"])),
-                .target(name: "OpenAIFoundationModels", condition: .when(traits: ["OpenAI"])),
-                .target(name: "GeminiFoundationModels", condition: .when(traits: ["Gemini"]))
+                .target(name: "OpenAIDecisionsFoundationModels", condition: .when(traits: ["OpenAI"])),
+                .target(name: "GeminiDecisionsFoundationModels", condition: .when(traits: ["Gemini"]))
             ],
             swiftSettings: [
                 .enableUpcomingFeature("StrictConcurrency")
@@ -168,14 +168,14 @@ let package = Package(
             ]
         ),
         .target(
-            name: "OpenAIFoundationModels",
+            name: "OpenAIDecisionsFoundationModels",
             dependencies: ["SystemOneCore"],
             swiftSettings: [
                 .enableUpcomingFeature("StrictConcurrency")
             ]
         ),
         .target(
-            name: "GeminiFoundationModels",
+            name: "GeminiDecisionsFoundationModels",
             dependencies: ["SystemOneCore"],
             swiftSettings: [
                 .enableUpcomingFeature("StrictConcurrency")
@@ -225,7 +225,7 @@ let package = Package(
         ),
         .executableTarget(
             name: "OpenAIDemo",
-            dependencies: ["OpenAIFoundationModels"],
+            dependencies: ["OpenAIDecisionsFoundationModels"],
             path: "Examples/OpenAIDemo",
             exclude: ["README.md"],
             swiftSettings: [
@@ -234,7 +234,7 @@ let package = Package(
         ),
         .executableTarget(
             name: "GeminiDemo",
-            dependencies: ["GeminiFoundationModels"],
+            dependencies: ["GeminiDecisionsFoundationModels"],
             path: "Examples/GeminiDemo",
             exclude: ["README.md"],
             swiftSettings: [
@@ -273,9 +273,9 @@ let package = Package(
             ]
         ),
         .testTarget(
-            name: "OpenAIFoundationModelsTests",
+            name: "OpenAIDecisionsFoundationModelsTests",
             dependencies: [
-                "OpenAIFoundationModels",
+                "OpenAIDecisionsFoundationModels",
                 "SystemOneCore"
             ],
             swiftSettings: [
@@ -283,9 +283,9 @@ let package = Package(
             ]
         ),
         .testTarget(
-            name: "GeminiFoundationModelsTests",
+            name: "GeminiDecisionsFoundationModelsTests",
             dependencies: [
-                "GeminiFoundationModels",
+                "GeminiDecisionsFoundationModels",
                 "SystemOneCore"
             ],
             swiftSettings: [

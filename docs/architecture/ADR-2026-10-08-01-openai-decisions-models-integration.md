@@ -4,7 +4,7 @@
 - **Date**: 2026-10-08
 - **Author**: Senior Architect Agent
 - **PRD Reference**: `docs/prd/PRD-2026-10-08-openai-decisions-models.md`
-- **Target Modules**: `SystemOneCore`, `OpenAIFoundationModels`, `SystemOneFoundationModels`
+- **Target Modules**: `SystemOneCore`, `OpenAIDecisionsFoundationModels`, `SystemOneFoundationModels`
 - **Target Release**: SystemOneFoundationModels 1.3.0 (iOS 27.0+, macOS 27.0+, visionOS 27.0+)
 
 ---
@@ -42,7 +42,7 @@ Integrating OpenAI's Decisions API (`gpt-6-luna`) introduces significant archite
 1. **Wire Format Impedance Mismatch**: TypeSafe Jev and Cloudflare Clef utilize dictionary-keyed question and answer structures (`questions: [String: Question]`, `answers: [String: Answer]`). In contrast, OpenAI's Decisions API mandates ordered arrays (`questions: [Question]`, `answers: [Answer]`), renames boolean questions from `noul` to `predicate`, structures choices into `[{value, description}]`, structures rubric scores into `levels: [{label, description}]`, and surfaces safety blocks via `{type: "refusal", refusal: "..."}`.
 2. **Multimodal Data Ingestion & Strict RFC 2397 Encoding**: Foundation Models represents visual context via `Transcript` attachments (`Transcript.Segment.attachment(...)`). The framework must extract supported image `UTType`s (`.png`, `.jpeg`, `.webP`), enforce local in-memory byte validation, reject remote URLs and `file_id` references, and encode images as RFC 2397 inline Base64 Data URLs.
 3. **Multi-Tenant Enterprise Headers & Network Resilience**: Enterprise adopters require multi-tenant credential isolation using `OpenAI-Organization` and `OpenAI-Project` HTTP headers, alongside robust RFC 9110 `Retry-After` backoff under HTTP 429 rate limiting.
-4. **Swift 6 Strict Concurrency & Package Trait Architecture**: The integration must strictly adhere to Swift 6 complete concurrency checking, introduce a zero-dependency target `OpenAIFoundationModels`, expose a Swift 6.1 package trait (`OpenAI`), and provide a deterministic offline mock backend (`MockOpenAIDecisionsBackend`) for hermetic CI testing.
+4. **Swift 6 Strict Concurrency & Package Trait Architecture**: The integration must strictly adhere to Swift 6 complete concurrency checking, introduce a zero-dependency target `OpenAIDecisionsFoundationModels`, expose a Swift 6.1 package trait (`OpenAI`), and provide a deterministic offline mock backend (`MockOpenAIDecisionsBackend`) for hermetic CI testing.
 
 ---
 
@@ -60,9 +60,9 @@ Integrating OpenAI's Decisions API (`gpt-6-luna`) introduces significant archite
   - *Cons*: Increases maintenance burden across multiple git repositories; duplicates shared utilities (retry policies, schema translation, Foundation Models bridges); creates version synchronization lag with `SystemOneCore`.
 - **Option 1C: Dedicated Target with Swift 6.1 Package Traits [Chosen]**:
   - *Description*: 
-    1. Create a dedicated target `OpenAIFoundationModels` depending on `SystemOneCore`.
-    2. Expose a library product `OpenAIFoundationModels`.
-    3. Include `OpenAIFoundationModels` in the umbrella library `SystemOneFoundationModels` conditioned on the trait.
+    1. Create a dedicated target `OpenAIDecisionsFoundationModels` depending on `SystemOneCore`.
+    2. Expose a library product `OpenAIDecisionsFoundationModels`.
+    3. Include `OpenAIDecisionsFoundationModels` in the umbrella library `SystemOneFoundationModels` conditioned on the trait.
     4. Define package trait `.trait(name: "OpenAI", description: "Enables OpenAI Decisions API (GPT-6 Luna) remote hosted client")`.
     5. Update `.trait(name: "Remote")` to include `OpenAI`: `["Jev", "LayaServe", "Clef", "OpenAI"]`.
     6. Update `.trait(name: "All")` to include `OpenAI`: `["Jev", "Laya", "LayaServe", "Clef", "OpenAI"]`.
@@ -77,7 +77,7 @@ Integrating OpenAI's Decisions API (`gpt-6-luna`) introduces significant archite
   - *Cons*: Breaking change for existing Jev and Clef backends; imposes OpenAI-specific property names (`predicate`, `levels`) onto TypeSafe System One primitives; breaks backwards compatibility.
 - **Option 2B: Specialized Wire DTOs with Bidirectional Payload Adapter [Chosen]**:
   - *Description*:
-    1. Define dedicated wire DTOs in `OpenAIFoundationModels`: `OpenAIDecisionsRequest`, `OpenAIDecisionsQuestion`, `OpenAIDecisionsAnswer`, `OpenAIDecisionsResponse`.
+    1. Define dedicated wire DTOs in `OpenAIDecisionsFoundationModels`: `OpenAIDecisionsRequest`, `OpenAIDecisionsQuestion`, `OpenAIDecisionsAnswer`, `OpenAIDecisionsResponse`.
     2. Implement `OpenAIDecisionsPayloadAdapter` that bidirectionally maps between `SystemOneRequest` / `SystemOneResponse` and the OpenAI wire format:
        - `SystemOneQuestion.noul` $\longleftrightarrow$ `type: "predicate"`.
        - `SystemOneQuestion.choice` $\longleftrightarrow$ `type: "choice"`, converting `criteria: [String: String]` into `choices: [{value, description}]`.
@@ -144,7 +144,7 @@ Integrating OpenAI's Decisions API (`gpt-6-luna`) introduces significant archite
   - *Description*:
     1. Implement `MockOpenAIDecisionsBackend` conforming to `OpenAIDecisionsBackend`.
     2. Support programmatic stubbing of answers, synthetic HTTP status codes (200, 400, 401, 429, 500), simulated latency, and recorded request inspection.
-    3. Ensure all unit tests in `Tests/OpenAIFoundationModelsTests` execute offline with zero live credentials in $<2$ seconds.
+    3. Ensure all unit tests in `Tests/OpenAIDecisionsFoundationModelsTests` execute offline with zero live credentials in $<2$ seconds.
   - *Pros*: 100% deterministic CI builds; comprehensive edge-case verification (rate limits, refusals, malformed payloads); zero test execution cost.
   - *Cons*: Mock fixtures must be maintained in sync with OpenAI wire schema specifications.
 
@@ -180,7 +180,7 @@ This architecture integrates OpenAI's Decisions API (`gpt-6-luna`) into the Appl
 
 ### 4.1 Module Topology & Swift 6.1 Package Trait Architecture (`Package.swift`)
 
-The package adopts Swift 6.1 Package Traits (SE-0402), introducing `OpenAIFoundationModels` as an isolated target and library product:
+The package adopts Swift 6.1 Package Traits (SE-0402), introducing `OpenAIDecisionsFoundationModels` as an isolated target and library product:
 
 ```swift
 // swift-tools-version: 6.1
@@ -203,8 +203,8 @@ let package = Package(
             targets: ["SystemOneFoundationModels"]
         ),
         .library(
-            name: "OpenAIFoundationModels",
-            targets: ["OpenAIFoundationModels"]
+            name: "OpenAIDecisionsFoundationModels",
+            targets: ["OpenAIDecisionsFoundationModels"]
         ),
         // ... existing products (Laya, Jev, Clef)
     ],
@@ -262,14 +262,14 @@ let package = Package(
                 .target(name: "LayaFoundationModels", condition: .when(traits: ["LayaServe"])),
                 .target(name: "LayaOnDevice", condition: .when(traits: ["Laya"])),
                 .target(name: "ClefFoundationModels", condition: .when(traits: ["Clef"])),
-                .target(name: "OpenAIFoundationModels", condition: .when(traits: ["OpenAI"]))
+                .target(name: "OpenAIDecisionsFoundationModels", condition: .when(traits: ["OpenAI"]))
             ],
             swiftSettings: [
                 .enableUpcomingFeature("StrictConcurrency")
             ]
         ),
         .target(
-            name: "OpenAIFoundationModels",
+            name: "OpenAIDecisionsFoundationModels",
             dependencies: ["SystemOneCore"],
             swiftSettings: [
                 .enableUpcomingFeature("StrictConcurrency")
@@ -277,9 +277,9 @@ let package = Package(
         ),
         // ... existing targets
         .testTarget(
-            name: "OpenAIFoundationModelsTests",
+            name: "OpenAIDecisionsFoundationModelsTests",
             dependencies: [
-                "OpenAIFoundationModels",
+                "OpenAIDecisionsFoundationModels",
                 "SystemOneCore"
             ],
             swiftSettings: [
@@ -1052,7 +1052,7 @@ flowchart TD
             JevFM["JevFoundationModels"]
             LayaFM["LayaFoundationModels"]
             ClefFM["ClefFoundationModels"]
-            OpenAIFM["OpenAIFoundationModels"]
+            OpenAIFM["OpenAIDecisionsFoundationModels"]
         end
 
         subgraph CoreTarget ["SystemOneCore"]
@@ -1064,7 +1064,7 @@ flowchart TD
         end
     end
 
-    subgraph OpenAITarget ["OpenAIFoundationModels Target"]
+    subgraph OpenAITarget ["OpenAIDecisionsFoundationModels Target"]
         OpenAIModel["OpenAIDecisionsLanguageModel"]
         OpenAIExec["OpenAIDecisionsExecutor"]
         WireAdapter["OpenAIDecisionsPayloadAdapter"]
@@ -1179,42 +1179,42 @@ sequenceDiagram
 - `Sources/SystemOneCore/Attachment/TranscriptAttachmentExtractor.swift`:
   - Ensure compatibility with Foundation Models image attachment segments for PNG, JPEG, and WebP.
 
-### Phase 2: OpenAI Decisions Wire DTOs & Adapter (`OpenAIFoundationModels`)
-- `Sources/OpenAIFoundationModels/DTOs/OpenAIDecisionsDTOs.swift`:
+### Phase 2: OpenAI Decisions Wire DTOs & Adapter (`OpenAIDecisionsFoundationModels`)
+- `Sources/OpenAIDecisionsFoundationModels/DTOs/OpenAIDecisionsDTOs.swift`:
   - Define `OpenAIDecisionsRequest`, `OpenAIDecisionsQuestion`, `OpenAIDecisionsAnswer`, `OpenAIDecisionsResponse`.
-- `Sources/OpenAIFoundationModels/Adapter/OpenAIDecisionsPayloadAdapter.swift`:
+- `Sources/OpenAIDecisionsFoundationModels/Adapter/OpenAIDecisionsPayloadAdapter.swift`:
   - Implement bidirectional mapping between `SystemOneRequest` / `SystemOneResponse` and OpenAI Decisions wire payloads.
   - Implement refusal detection (`type: "refusal"`).
 
-### Phase 3: Transport, Multi-Tenant Auth & Resilience (`OpenAIFoundationModels`)
-- `Sources/OpenAIFoundationModels/Backend/OpenAIDecisionsBackend.swift`:
+### Phase 3: Transport, Multi-Tenant Auth & Resilience (`OpenAIDecisionsFoundationModels`)
+- `Sources/OpenAIDecisionsFoundationModels/Backend/OpenAIDecisionsBackend.swift`:
   - Define `OpenAIDecisionsBackend` protocol.
-- `Sources/OpenAIFoundationModels/Backend/OpenAIDecisionsHTTPBackend.swift`:
+- `Sources/OpenAIDecisionsFoundationModels/Backend/OpenAIDecisionsHTTPBackend.swift`:
   - Implement URLSession transport, `Authorization`, `OpenAI-Organization`, `OpenAI-Project` headers.
   - Implement RFC 9110 `Retry-After` parsing and exponential backoff retry loop.
 
-### Phase 4: LanguageModel Conformance & Executor Pipeline (`OpenAIFoundationModels`)
-- `Sources/OpenAIFoundationModels/OpenAIDecisionsLanguageModel.swift`:
+### Phase 4: LanguageModel Conformance & Executor Pipeline (`OpenAIDecisionsFoundationModels`)
+- `Sources/OpenAIDecisionsFoundationModels/OpenAIDecisionsLanguageModel.swift`:
   - Implement `OpenAIDecisionsLanguageModel` conforming to `LanguageModel`.
   - Implement `supportsDataAttachmentType(_:)` returning `true` for `.png`, `.jpeg`, `.webP`.
-- `Sources/OpenAIFoundationModels/OpenAIDecisionsExecutor.swift`:
+- `Sources/OpenAIDecisionsFoundationModels/OpenAIDecisionsExecutor.swift`:
   - Implement `OpenAIDecisionsExecutor` coordinating extraction, adaptation, execution, and synthesis.
   - Enforce `output_tokens: 0` semantics and rich metadata emission.
 
 ### Phase 5: Package Trait Configuration (`Package.swift`)
-- Add `OpenAIFoundationModels` target and library product.
+- Add `OpenAIDecisionsFoundationModels` target and library product.
 - Add `.trait(name: "OpenAI")`.
 - Update `.trait(name: "Remote")` and `.trait(name: "All")` trait groups.
-- Update `SystemOneFoundationModels` umbrella target with conditional dependency `.target(name: "OpenAIFoundationModels", condition: .when(traits: ["OpenAI"]))`.
+- Update `SystemOneFoundationModels` umbrella target with conditional dependency `.target(name: "OpenAIDecisionsFoundationModels", condition: .when(traits: ["OpenAI"]))`.
 
-### Phase 6: Deterministic Testing Suite (`Tests/OpenAIFoundationModelsTests`)
-- `Tests/OpenAIFoundationModelsTests/MockOpenAIDecisionsBackend.swift`:
+### Phase 6: Deterministic Testing Suite (`Tests/OpenAIDecisionsFoundationModelsTests`)
+- `Tests/OpenAIDecisionsFoundationModelsTests/MockOpenAIDecisionsBackend.swift`:
   - Implement hermetic offline mock backend.
-- `Tests/OpenAIFoundationModelsTests/OpenAIDecisionsAdapterTests.swift`:
+- `Tests/OpenAIDecisionsFoundationModelsTests/OpenAIDecisionsAdapterTests.swift`:
   - Test predicate, choice, score, refusal, and multimodal payload adaptation.
-- `Tests/OpenAIFoundationModelsTests/OpenAIDecisionsHTTPBackendTests.swift`:
+- `Tests/OpenAIDecisionsFoundationModelsTests/OpenAIDecisionsHTTPBackendTests.swift`:
   - Test header injection, HTTP 429 `Retry-After` handling, and authentication failures.
-- `Tests/OpenAIFoundationModelsTests/OpenAIDecisionsLanguageModelTests.swift`:
+- `Tests/OpenAIDecisionsFoundationModelsTests/OpenAIDecisionsLanguageModelTests.swift`:
   - Test end-to-end `@Generable` evaluation, metadata extraction, and zero-token usage reporting.
 
 ### Phase 7: Tech Note & Demonstrator CLI
